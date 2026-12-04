@@ -31,20 +31,14 @@ function getUser(id) {
 // 🟢 1. BOT MENU GUUTUU
 bot.start((ctx) => {
     const user = getUser(ctx.from.id);
-    ctx.replyWithPhoto(
-        { url: 'https://i.ibb.co/6P0Z9Zk/bingo-banner.jpg' }, // Suuraa banner
-        {
-            caption: `🎉 እንኳን ወደ ሪቫ ደራሽ ቢንጎ በደህና መጡ!\n\n📱 ስልክ ቁጥርዎን ያግኙ እና 15 ብር የእንኳን ደህና መጡ ቦነስ ይውሰዱ! 🎁\n\n👇 ከታች ያለውን ቁልፍ ይጫኑ`,
-            reply_markup: {
-                keyboard: [
-                    [{ text: '🎮 Play' }, { text: '💰 Deposit' }],
-                    [{ text: '📊 Balance' }, { text: '💸 Withdraw' }],
-                    [{ text: '🎁 Earn 10 birr' }, { text: '❓ Help' }],
-                    [{ text: '📢 Channel' }]
-                ],
-                resize_keyboard: true
-            }
-        }
+    ctx.replyWithHTML(
+        `🎉 እንኳን ወደ ሪቫ ደራሽ ቢንጎ በደህና መጡ!\n\n📱 ስልክ ቁጥርዎን ያግኙ እና 15 ብር የእንኳን ደህና መጡ ቦነስ ይውሰዱ! 🎁\n\n👇 ከታች ያለውን ቁልፍ ይጫኑ`,
+        Markup.keyboard([
+            [{ text: '🎮 Play' }, { text: '💰 Deposit' }],
+            [{ text: '📊 Balance' }, { text: '💸 Withdraw' }],
+            [{ text: '🎁 Earn 10 birr' }, { text: '❓ Help' }],
+            [{ text: '📢 Channel' }]
+        ]).resize()
     );
 });
 
