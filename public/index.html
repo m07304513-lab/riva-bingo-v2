@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Riva Bingo</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        body { background: #1a1a1a; color: white; text-align: center; font-family: sans-serif; padding: 10px; margin: 0; }
+        h2 { color: #FFD700; }
+        .num { font-size: 40px; color: #00FF00; background: #333; padding: 10px; border-radius: 10px; margin: 10px auto; width: 80px; font-weight: bold;}
+        button { padding: 10px 20px; font-size: 18px; background: #E91E63; color: white; border: none; border-radius: 10px; font-weight: bold; margin-bottom: 10px;}
+        .bingo-card { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; max-width: 350px; margin: 10px auto; }
+        .bingo-header { font-size: 24px; font-weight: bold; color: #FFD700; margin-bottom: 5px; }
+        .bingo-cell { background: #333; padding: 15px 5px; border-radius: 5px; font-size: 18px; font-weight: bold; }
+        .bingo-cell.marked { background: #E91E63; color: white; } 
+        .bingo-cell.free { background: #00FF00; color: black; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <h2>Riva Bingo 🎰</h2>
+    <button onclick="start()">▶️ Jalqabi (Start)</button>
+    <div class="bingo-header">B &nbsp; I &nbsp; N &nbsp; G &nbsp; O</div>
+    <div class="bingo-card" id="bingo-card"></div>
+    <h3 style="margin-top: 20px;">Lakkoofsa Dhufe:</h3>
+    <div class="num" id="last">-</div>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand(); 
+        const socket = io();
+        let myCard = []; 
+
+        socket.on('your_card', (card) => {
+            myCard = card;
+            renderCard();
+        });
+
+        function renderCard() {
+            const cardDiv = document.getElementById('bingo-card');
+            cardDiv.innerHTML = '';
+            for (let r = 0; r < 5; r++) {
+                for (let c = 0; c < 5; c++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'bingo-cell';
+                    const val = myCard[r][c];
+                    if (val === 'FREE') {
+                        cell.classList.add('free');
+                        cell.innerText = 'FREE';
+                    } else {
+                        cell.innerText = val;
+                        cell.id = `cell-${val}`; 
+                    }
+                    cardDiv.appendChild(cell);
+                }
+            }
+        }
+
+        socket.on('new_number', (num) => {
+            document.getElementById('last').innerText = num;
+            const cell = document.getElementById(`cell-${num}`);
+            if (cell) cell.classList.add('marked');
+        });
+
+        socket.on('game_started', () => {
+            document.getElementById('last').innerText = '-';
+            renderCard(); 
+        });
+
+        function start() { socket.emit('start_game'); }
+    </script>
+</body>
+</html>
