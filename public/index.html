@@ -161,7 +161,9 @@
         }
 
         function callBingo() {
-            alert("Bingo check implemented next step! 🔥");
+    const userName = tg.initDataUnsafe?.user?.first_name || "Player";
+    const userId = tg.initDataUnsafe?.user?.id; // ID fayyadamaa
+    socket.emit('claim_bingo', { card: myCard, name: userName, userId: userId });
         }
     </script>
 </body>
