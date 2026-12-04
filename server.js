@@ -2,13 +2,20 @@ const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
 const { Telegraf, Markup } = require('telegraf');
+const https = require('https');
+const dns = require('dns');
+
+// Dogoggora networkii Render irratti uumamu ittisuuf (IPv4 dirqisiisuu)
+dns.setDefaultResultOrder('ipv4first');
 
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 
-// Token Botii (Render irraa akka dubbisuuf)
-const bot = new Telegraf(process.env.BOT_TOKEN);
+// Token Botii fi Network Agent qopheessuu
+const bot = new Telegraf(process.env.BOT_TOKEN, {
+    telegram: { agent: new https.Agent({ family: 4 }) }
+});
 
 // ⚠️ LINKII RENDER KEE ASITTI GAAFA (Booda jijjiirra)
 const WEB_APP_URL = process.env.WEB_APP_URL || 'https://example.com'; 
@@ -20,7 +27,8 @@ bot.start((ctx) => {
     ]).resize());
 });
 
-bot.launch();
+// Dogoggora botii qabachuuf
+bot.launch().catch(err => console.error("Bot Launch Error:", err));
 console.log("🤖 Botiin Telegram hojjechaa jira...");
 
 app.use(express.static('public'));
