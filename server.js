@@ -18,6 +18,25 @@ const bot = new Telegraf(process.env.BOT_TOKEN, {
 
 const WEB_APP_URL = process.env.WEB_APP_URL || 'https://example.com';
 
+// 🟢 TTS PROXY (Sagalee Google irraa fidanii nuuf kenna)
+app.get('/api/tts', (req, res) => {
+    const text = req.query.text;
+    if (!text) return res.status(400).send('No text provided');
+    
+    const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(text)}&tl=am&client=tw-ob&idx=0&total=1&textlen=${text.length}`;
+    
+    https.get(url, (response) => {
+        if (response.statusCode === 200) {
+            res.set('Content-Type', 'audio/mpeg');
+            response.pipe(res);
+        } else {
+            res.status(response.statusCode).send('Error fetching audio');
+        }
+    }).on('error', (err) => {
+        res.status(500).send(err.message);
+    });
+});
+
 // 🟢 DATABASE
 mongoose.connect(process.env.MONGODB_URI)
     .then(() => console.log("📁 MongoDB Database connect ta'eera!"))
@@ -167,7 +186,6 @@ io.on('connection', (socket) => {
             io.emit('update_global_cards', roomState.globalSelectedCards);
             checkTimer();
         }
-        // Generate cards for the user immediately
         if (allSelected && allSelected.length > 0) {
             let userCards = [];
             for(let i=0; i<allSelected.length; i++) userCards.push(generateBingoCard());
