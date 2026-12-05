@@ -22,13 +22,13 @@
         /* TOP BAR */
         .top-bar-container { flex-shrink: 0; padding: 10px 10px 0 10px; }
         .top-bar { 
-            display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;
             background: var(--panel-bg); backdrop-filter: blur(10px); border: 1px solid var(--glass-border); 
-            border-radius: 12px; padding: 10px; text-align: center; font-size: 11px; color: var(--text-muted); 
+            border-radius: 12px; padding: 10px; text-align: center; font-size: 10px; color: var(--text-muted); 
         }
         .top-bar .stat-item span { display: block; font-size: 16px; color: var(--color-I); font-weight: bold; font-family: 'Orbitron', sans-serif;}
         .top-bar .stat-item.prize span { color: var(--color-B); }
-        .top-bar .stat-item.timer span { color: var(--color-N); font-size: 20px;}
+        .top-bar .stat-item.timer span { color: var(--color-N); font-size: 18px;}
         .top-bar .stat-item.timer.warning span { color: var(--color-O); animation: pulse 1s infinite; }
         
         .deposit-btn { 
@@ -80,7 +80,7 @@
         .card-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; padding-bottom: 80px; }
         .select-btn { background: var(--panel-bg); border: 1px solid var(--glass-border); color: var(--text-main); padding: 12px 0; border-radius: 8px; font-weight: bold; font-size: 12px; text-align: center; transition: 0.2s; }
         .select-btn.selected { background: var(--color-I); color: #000; transform: scale(1.1); box-shadow: 0 0 12px var(--color-I); z-index: 2; } 
-        .select-btn.taken { background: rgba(255, 23, 68, 0.1); border-color: var(--color-O); color: var(--color-O); text-decoration: line-through; pointer-events: none; }
+        .select-btn.taken { background: rgba(255, 23, 68, 0.4); border-color: var(--color-O); color: #fff; pointer-events: none; } /* Namoonni biroo filatan */
         .start-btn { position: fixed; bottom: 80px; left: 10%; width: 80%; background: linear-gradient(90deg, var(--color-G), var(--color-I)); color: white; padding: 15px; border: none; border-radius: 30px; font-weight: bold; font-size: 18px; z-index: 10; }
 
         /* BOTTOM NAV */
@@ -106,6 +106,7 @@
             <div class="stat-item">PLAYERS<span id="player-count">1</span></div>
             <div class="stat-item prize">DERASH<span id="prize-pool">10</span></div>
             <div class="stat-item timer" id="timer-box">TIMER<span id="timer-val">40</span></div>
+            <div class="stat-item">CALLED<span id="called-count">0/75</span></div>
         </div>
         <button class="deposit-btn">+ Deposit</button>
     </div>
@@ -157,16 +158,17 @@
         const socket = io();
         
         let myCards = []; 
+        let myCardIds = [];
         let calledNumbersList = [];
         let selectedCardIds = []; 
-        let selectedCardNumbers = []; // Kuusaa lakkoofsa kaardii filatame
+        let globalSelectedCards = []; // Kaardii namoonni filatan
 
         function getColumnInfo(num) {
-            if (num >= 1 && num <= 15) return { letter: 'B', colClass: 'col-B' };
-            if (num >= 16 && num <= 30) return { letter: 'I', colClass: 'col-I' };
-            if (num >= 31 && num <= 45) return { letter: 'N', colClass: 'col-N' };
-            if (num >= 46 && num <= 60) return { letter: 'G', colClass: 'col-G' };
-            return { letter: 'O', colClass: 'col-O' };
+            if (num >= 1 && num <= 15) return { letter: 'B', amLetter: 'ቢ', colClass: 'col-B' };
+            if (num >= 16 && num <= 30) return { letter: 'I', amLetter: 'አይ', colClass: 'col-I' };
+            if (num >= 31 && num <= 45) return { letter: 'N', amLetter: 'ኤን', colClass: 'col-N' };
+            if (num >= 46 && num <= 60) return { letter: 'G', amLetter: 'ጂ', colClass: 'col-G' };
+            return { letter: 'O', amLetter: 'ኦ', colClass: 'col-O' };
         }
 
         // 1. 1-500 Uumuu
@@ -174,18 +176,18 @@
         for(let i=1; i<=500; i++) {
             let btn = document.createElement('div');
             btn.className = 'select-btn'; btn.innerText = i; btn.id = `card-btn-${i}`;
-            if(i === 27 || i === 46) { btn.classList.add('taken'); } 
-            else {
-                btn.onclick = () => {
-                    if(selectedCardIds.includes(i)) {
-                        selectedCardIds = selectedCardIds.filter(id => id !== i);
-                        btn.classList.remove('selected');
-                    } else {
-                        selectedCardIds.push(i);
-                        btn.classList.add('selected');
-                    }
-                };
-            }
+            
+            btn.onclick = () => {
+                if(selectedCardIds.includes(i)) {
+                    selectedCardIds = selectedCardIds.filter(id => id !== i);
+                    btn.classList.remove('selected');
+                    socket.emit('card_deselected', i);
+                } else {
+                    selectedCardIds.push(i);
+                    btn.classList.add('selected');
+                    socket.emit('card_selected', i);
+                }
+            };
             cardGrid.appendChild(btn);
         }
 
@@ -197,10 +199,25 @@
             numGrid.appendChild(cell);
         }
 
-        // 3. Stats fi Timer
+        // 3. Stats, Timer, Global Cards
         socket.on('room_stats', (stats) => {
             document.getElementById('player-count').innerText = stats.players;
             document.getElementById('prize-pool').innerText = stats.prize;
+        });
+
+        socket.on('update_global_cards', (cards) => {
+            globalSelectedCards = cards;
+            // Halluu diimaa kaardii namoonni biroo filatan agarsiisi
+            for(let i=1; i<=500; i++) {
+                const btn = document.getElementById(`card-btn-${i}`);
+                if(btn) {
+                    if (cards.includes(i) && !selectedCardIds.includes(i)) {
+                        btn.classList.add('taken');
+                    } else {
+                        btn.classList.remove('taken');
+                    }
+                }
+            }
         });
 
         socket.on('timer_update', (time) => {
@@ -220,12 +237,16 @@
             } else {
                 document.getElementById('screen-game').classList.add('hidden');
                 document.getElementById('screen-selection').classList.remove('hidden');
+                // Reset
+                document.querySelectorAll('.select-btn').forEach(b => b.classList.remove('selected', 'taken'));
+                selectedCardIds = [];
             }
         });
 
         // 4. Kaardii Hedduu (Swipe)
-        socket.on('your_cards', (cards) => {
-            myCards = cards;
+        socket.on('your_cards', (data) => {
+            myCards = data.cards;
+            myCardIds = data.cardIds;
             const container = document.getElementById('my-cards-container');
             container.innerHTML = '';
 
@@ -235,7 +256,7 @@
 
                 const header = document.createElement('div');
                 header.className = 'card-header';
-                header.innerText = `Card ${selectedCardIds[index]}`; // Lakkoofsa kaardii
+                header.innerText = `Card ${myCardIds[index]}`; // Lakkoofsa kaardii
 
                 const cardDiv = document.createElement('div');
                 cardDiv.className = 'bingo-card';
@@ -266,9 +287,10 @@
             });
         });
 
-        // 5. Lakkoofsa Dhufu (Auto-marking fi Voice)
+        // 5. Lakkoofsa Dhufu (Auto-marking fi Amharic Voice)
         socket.on('new_number', (num) => {
             calledNumbersList.push(num);
+            document.getElementById('called-count').innerText = `${calledNumbersList.length}/75`;
             const colInfo = getColumnInfo(num);
 
             const lastNumBox = document.getElementById('last-num');
@@ -283,9 +305,10 @@
             recentContainer.appendChild(ball);
             if (recentContainer.children.length > 5) recentContainer.removeChild(recentContainer.firstChild);
 
-            // Sagalee Ingiliffaa
+            // 🟢 SAGALEE AFAAN AMAARIFFAA
             if ('speechSynthesis' in window) {
-                const utterance = new SpeechSynthesisUtterance(`${colInfo.letter} - ${num}`);
+                const utterance = new SpeechSynthesisUtterance(`${colInfo.amLetter} - ${num}`);
+                utterance.lang = 'am-ET'; // Amharic Voice
                 utterance.rate = 0.9;
                 window.speechSynthesis.speak(utterance);
             }
@@ -306,7 +329,7 @@
 
         // 6. Jalqabuu
         function startGame() {
-            if (selectedCardIds.length === 0) return alert("Maaloo kaardii filadhu! / Please select a card!");
+            if (selectedCardIds.length === 0) return alert("እባክዎ ካርድ ይምረጡ! / Please select a card!");
             socket.emit('start_game', { cardIds: selectedCardIds });
             document.getElementById('screen-selection').classList.add('hidden');
             document.getElementById('screen-game').classList.remove('hidden');
@@ -361,7 +384,7 @@
             }, 1000);
         });
 
-        socket.on('bingo_invalid', () => alert("❌ Amma Bingo miti! / Not a Bingo yet!"));
+        socket.on('bingo_invalid', () => alert("❌ አሁን ቢንጎ አይደለም! / Not a Bingo yet!"));
     </script>
 </body>
 </html>
