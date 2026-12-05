@@ -131,6 +131,9 @@
 </head>
 <body>
     
+    <!-- 🟢 HIDDEN AUDIO TAG FOR TTS -->
+    <audio id="tts-audio" style="display:none;"></audio>
+
     <!-- 🟢 WELCOME SCREEN -->
     <div id="screen-welcome">
         <h1 class="welcome-title">Riva Bingo 🎰</h1>
@@ -233,6 +236,8 @@
         let isLateJoiner = false;
         let isVoiceOn = true; 
 
+        const ttsAudio = document.getElementById('tts-audio');
+
         // 🟢 WELCOME SCREEN (Unlock Audio)
         function startWelcome() {
             document.getElementById('screen-welcome').classList.add('hidden');
@@ -240,9 +245,11 @@
             document.getElementById('screen-selection').classList.remove('hidden');
             document.getElementById('bottom-nav').classList.remove('hidden');
             
-            // Unlock audio context
-            const silentAudio = new Audio('data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA');
-            silentAudio.play().catch(e => console.log("Audio unlock error:", e));
+            // Unlock audio context using a tiny silent base64 audio
+            ttsAudio.src = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+            ttsAudio.play().then(() => {
+                console.log("Audio unlocked successfully");
+            }).catch(e => console.log("Audio unlock error:", e));
         }
 
         // Voice Toggle Logic
@@ -424,12 +431,12 @@
             recentContainer.appendChild(ball);
             if (recentContainer.children.length > 5) recentContainer.removeChild(recentContainer.firstChild);
 
-            // 🟢 SAGALEE AFAAN AMAARIFFAA (Google TTS)
+            // 🟢 SAGALEE AFAAN AMAARIFFAA (Karaa Serverii/Proxy)
             if (isVoiceOn) {
                 const textToSpeak = `${colInfo.amLetter} ${num}`;
-                const ttsUrl = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(textToSpeak)}&tl=am&client=tw-ob`;
-                const audio = new Audio(ttsUrl);
-                audio.play().catch(e => console.log("Audio error:", e));
+                const ttsUrl = `/api/tts?text=${encodeURIComponent(textToSpeak)}`;
+                ttsAudio.src = ttsUrl;
+                ttsAudio.play().catch(e => console.log("Audio play error:", e));
             }
 
             const gridCell = document.getElementById(`grid-${num}`);
