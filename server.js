@@ -4,7 +4,7 @@ const { Server } = require('socket.io');
 const { Telegraf, Markup } = require('telegraf');
 const https = require('https');
 const dns = require('dns');
-const mongoose = require('mongoose'); // Database
+const mongoose = require('mongoose');
 
 dns.setDefaultResultOrder('ipv4first');
 
@@ -18,18 +18,17 @@ const bot = new Telegraf(process.env.BOT_TOKEN, {
 
 const WEB_APP_URL = process.env.WEB_APP_URL || 'https://example.com';
 
-// 🟢 1. DATABASE WALQABSIISUU
+// DATABASE
 mongoose.connect(process.env.MONGODB_URI)
     .then(() => console.log("📁 MongoDB Database connect ta'eera!"))
     .catch(err => console.error("Database Error:", err));
 
-// Bifa Herregaa (User Schema)
 const UserSchema = new mongoose.Schema({
     telegramId: { type: String, required: true, unique: true },
     firstName: String,
     phone: String,
     mainBalance: { type: Number, default: 0 },
-    playBalance: { type: Number, default: 0 }
+    playBalance: { type: Number, default: 15 }
 });
 const User = mongoose.model('User', UserSchema);
 
@@ -42,76 +41,43 @@ async function getUser(id, name) {
     return user;
 }
 
-// 🟢 2. BOT MENU FI CONTACT
+// BOT MENU
 bot.start(async (ctx) => {
     const user = await getUser(ctx.from.id, ctx.from.first_name);
     if (user.phone) return showMainMenu(ctx);
-
-    const welcomeText = `🎉 <b>እንኳን ወደ ሪቫ ደራሽ ቢንጎ በደህና መጡ!</b>\n\n📱 ስልክ ቁጥርዎን ያግኙ እና <b>15 ብር</b> የእንኳን ደህና መጡ ቦነስ ይውሰዱ! 🎁\n\n👇 ከታች ያለውን ቁልፍ ይጫኑ`;
-
-    ctx.replyWithPhoto(
-        { url: 'https://images.unsplash.com/photo-1596470503456-4468cdbd9ec1?q=80&w=1000&auto=format&fit=crop' },
-        {
-            caption: welcomeText,
-            parse_mode: 'HTML',
-            reply_markup: {
-                keyboard: [[Markup.button.contactRequest('📱 ስልክ ቁጥሬን አጋራ / Share Contact')]],
-                resize_keyboard: true
-            }
-        }
-    ).catch(() => {
-        ctx.replyWithHTML(welcomeText, Markup.keyboard([
-            [Markup.button.contactRequest('📱 ስልክ ቁጥሬን አጋራ / Share Contact')]
-        ]).resize());
-    });
+    ctx.replyWithHTML(`🎉 <b>እንኳን ወደ ሪቫ ደራሽ ቢንጎ በደህና መጡ!</b>\n\n📱 ስልክ ቁጥርዎን ያግኙ እና <b>15 ብር</b> ቦነስ ይውሰዱ! 🎁`,
+        Markup.keyboard([[Markup.button.contactRequest('📱 ስልክ ቁጥርዎን ያጋሩ / Share Contact')]]).resize());
 });
 
 bot.on('contact', async (ctx) => {
-    const phoneNumber = ctx.message.contact.phone_number;
     const user = await getUser(ctx.from.id, ctx.from.first_name);
-    
-    user.phone = phoneNumber;
-    if (user.playBalance === 0) user.playBalance = 15; // Welcome bonus
+    user.phone = ctx.message.contact.phone_number;
+    if (user.playBalance === 0) user.playBalance = 15;
     await user.save();
-    
-    ctx.replyWithHTML(`✅ ስልክ ቁጥርዎ ተቀብለናል፡ <b>${phoneNumber}</b>\n🎉 15 ብር ተሰጥቶዎታል! 🎁`);
+    ctx.reply(`✅ ስልክ ቁጥርዎ ተቀብለናል፡ ${user.phone}`);
     showMainMenu(ctx);
 });
 
 function showMainMenu(ctx) {
     ctx.replyWithHTML(`👇 ከታች ያለውን ቁልፍ ይጫኑ`, 
-        Markup.keyboard([
-            [{ text: '🎮 Play' }, { text: '💰 Deposit' }],
-            [{ text: '📊 Balance' }, { text: '💸 Withdraw' }],
-            [{ text: '🎁 Earn 10 birr' }, { text: '❓ Help' }]
-        ]).resize()
-    );
+        Markup.keyboard([[{ text: '🎮 Play' }, { text: '💰 Deposit' }],[{ text: '📊 Balance' }, { text: '💸 Withdraw' }]]).resize());
 }
 
 bot.hears('🎮 Play', async (ctx) => {
     const user = await getUser(ctx.from.id);
-    ctx.replyWithHTML(
-        `🎮 <b>ጨዋታ ለመጀመር / Start Game</b>\n\n💰 <b>Balance:</b> ${user.playBalance} ETB\n\nካርድ ይምረጡ እና ይጫወቱ`,
-        Markup.inlineKeyboard([[Markup.button.webApp('🎮 ካርድ / OPEN GAME', WEB_APP_URL)]])
-    );
+    ctx.replyWithHTML(`🎮 <b>ጨዋታ ለመጀመር / Start Game</b>\n💰 <b>Balance:</b> ${user.playBalance} ETB`,
+        Markup.inlineKeyboard([[Markup.button.webApp('🎮 ካርድ / OPEN GAME', WEB_APP_URL)]]));
 });
 
 bot.hears('📊 Balance', async (ctx) => {
     const user = await getUser(ctx.from.id);
-    ctx.reply(`💰 Main Balance: ${user.mainBalance} ETB\n💵 Play Balance: ${user.playBalance} ETB`);
-});
-
-bot.hears('💰 Deposit', async (ctx) => {
-    const user = await getUser(ctx.from.id);
-    user.playBalance += 50; 
-    await user.save();
-    ctx.reply(`✅ 50 ETB Deposit successful! (Test)\n💵 New Play Balance: ${user.playBalance} ETB`);
+    ctx.reply(`💰 Main: ${user.mainBalance} ETB\n💵 Play: ${user.playBalance} ETB`);
 });
 
 bot.launch().catch(err => console.error("Bot Launch Error:", err));
 app.use(express.static('public'));
 
-// 🟢 3. GAME LOGIC FI WIN LOGIC
+// GAME LOGIC
 let calledNumbers = [];
 let interval = null;
 let playersInRoom = 0;
@@ -136,16 +102,20 @@ function generateBingoCard() {
 io.on('connection', (socket) => {
     playersInRoom++;
     io.emit('room_stats', { players: playersInRoom, prize: playersInRoom * 10 });
-    socket.emit('your_card', generateBingoCard());
-    socket.emit('initial_numbers', calledNumbers);
 
-    socket.on('start_game', () => {
+    socket.on('start_game', (data) => {
+        const count = data.cardIds ? data.cardIds.length : 1;
+        let userCards = [];
+        for(let i=0; i<count; i++) {
+            userCards.push(generateBingoCard());
+        }
+        socket.emit('your_cards', userCards);
+
         if (interval) return;
         calledNumbers = [];
-        io.emit('game_started');
         interval = setInterval(() => {
             if (calledNumbers.length >= 75) {
-                clearInterval(interval); interval = null; io.emit('game_over'); return;
+                clearInterval(interval); interval = null; return;
             }
             let num;
             do { num = Math.floor(Math.random() * 75) + 1; } while (calledNumbers.includes(num));
@@ -155,43 +125,48 @@ io.on('connection', (socket) => {
     });
 
     socket.on('claim_bingo', async (data) => {
-        const { card, name, userId } = data; 
+        const { cards, name, userId } = data; 
         let isWinner = false;
+        let winningCard = null;
+        let winningNumber = calledNumbers[calledNumbers.length - 1]; // Lakkoofsa dhumaa dhufe
 
-        for (let r = 0; r < 5; r++) {
-            if (card[r].every(num => num === 'FREE' || calledNumbers.includes(num))) { isWinner = true; break; }
-        }
-        if (!isWinner) {
-            for (let c = 0; c < 5; c++) {
-                let colWin = true;
-                for (let r = 0; r < 5; r++) {
-                    if (card[r][c] !== 'FREE' && !calledNumbers.includes(card[r][c])) { colWin = false; break; }
+        for (let c = 0; c < cards.length; c++) {
+            let card = cards[c];
+            
+            // Rows
+            for (let r = 0; r < 5; r++) {
+                if (card[r].every(num => num === 'FREE' || calledNumbers.includes(num))) { isWinner = true; winningCard = card; break; }
+            }
+            // Columns
+            if (!isWinner) {
+                for (let col = 0; col < 5; col++) {
+                    let colWin = true;
+                    for (let r = 0; r < 5; r++) {
+                        if (card[r][col] !== 'FREE' && !calledNumbers.includes(card[r][col])) { colWin = false; break; }
+                    }
+                    if (colWin) { isWinner = true; winningCard = card; break; }
                 }
-                if (colWin) { isWinner = true; break; }
             }
-        }
-        if (!isWinner) {
-            let diag1 = true, diag2 = true;
-            for (let i = 0; i < 5; i++) {
-                if (card[i][i] !== 'FREE' && !calledNumbers.includes(card[i][i])) diag1 = false;
-                if (card[i][4 - i] !== 'FREE' && !calledNumbers.includes(card[i][4 - i])) diag2 = false;
+            // Diagonals
+            if (!isWinner) {
+                let diag1 = true, diag2 = true;
+                for (let i = 0; i < 5; i++) {
+                    if (card[i][i] !== 'FREE' && !calledNumbers.includes(card[i][i])) diag1 = false;
+                    if (card[i][4 - i] !== 'FREE' && !calledNumbers.includes(card[i][4 - i])) diag2 = false;
+                }
+                if (diag1 || diag2) { isWinner = true; winningCard = card; }
             }
-            if (diag1 || diag2) isWinner = true;
+            if(isWinner) break;
         }
 
         if (isWinner) {
             const prize = playersInRoom * 10; 
-            
-            // Database irratti maallaqa moo'ataaf dabaluu
             if(userId) {
                 const user = await User.findOne({ telegramId: userId });
-                if(user) {
-                    user.playBalance += prize;
-                    await user.save();
-                }
+                if(user) { user.playBalance += prize; await user.save(); }
             }
-            
-            io.emit('winner_announced', { name: name, prize: prize });
+            // Kaardii moo'annaa fi lakkoofsa moo'annaa ergii
+            io.emit('winner_announced', { name: name, prize: prize, winningCard: winningCard, winningNumber: winningNumber });
             clearInterval(interval); interval = null;
         } else {
             socket.emit('bingo_invalid'); 
