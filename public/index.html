@@ -74,13 +74,17 @@
         .bingo-cell.marked.col-N { background: var(--color-N); color: #000; } .bingo-cell.marked.col-G { background: var(--color-G); color: #000; }
         .bingo-cell.marked.col-O { background: var(--color-O); color: #000; }
         .bingo-cell.free { background: var(--color-B); color: #000; }
+        
+        /* LATE JOINER MESSAGE */
+        .late-joiner-box { text-align: center; color: var(--color-B); padding: 40px 10px; font-family: 'Orbitron'; font-size: 16px; line-height: 1.5;}
 
         /* SELECTION VIEW */
-        #screen-selection { flex: 1; padding: 10px; overflow-y: auto; }
-        .card-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; padding-bottom: 80px; }
+        #screen-selection { flex: 1; padding: 10px; overflow-y: auto; display: flex; flex-direction: column; }
+        .stake-info { display: flex; justify-content: space-between; margin-bottom: 10px; font-family: 'Orbitron'; font-weight: bold; color: var(--color-B);}
+        .card-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; padding-bottom: 80px; flex: 1;}
         .select-btn { background: var(--panel-bg); border: 1px solid var(--glass-border); color: var(--text-main); padding: 12px 0; border-radius: 8px; font-weight: bold; font-size: 12px; text-align: center; transition: 0.2s; }
         .select-btn.selected { background: var(--color-I); color: #000; transform: scale(1.1); box-shadow: 0 0 12px var(--color-I); z-index: 2; } 
-        .select-btn.taken { background: rgba(255, 23, 68, 0.4); border-color: var(--color-O); color: #fff; pointer-events: none; } /* Namoonni biroo filatan */
+        .select-btn.taken { background: rgba(255, 23, 68, 0.4); border-color: var(--color-O); color: #fff; pointer-events: none; } 
         .start-btn { position: fixed; bottom: 80px; left: 10%; width: 80%; background: linear-gradient(90deg, var(--color-G), var(--color-I)); color: white; padding: 15px; border: none; border-radius: 30px; font-weight: bold; font-size: 18px; z-index: 10; }
 
         /* BOTTOM NAV */
@@ -118,6 +122,10 @@
     <div id="main-content">
         <!-- SCREEN 1: SELECTION -->
         <div id="screen-selection">
+            <div class="stake-info">
+                <span>Stake: 10 ETB</span>
+                <span id="derash-val">Derash: 8.5 ETB</span>
+            </div>
             <div class="card-grid" id="card-grid"></div>
             <button class="start-btn" onclick="startGame()">▶️ ጨዋታ ጀምር (Start Game)</button>
         </div>
@@ -137,7 +145,7 @@
                     <div class="big-num" id="last-num" style="color: var(--text-muted);">-</div>
                 </div>
                 <div class="cards-container" id="my-cards-container">
-                    <div style="text-align:center; color:#888; margin-top:20px; width:100%;">Select card and wait for game to start...</div>
+                    <!-- Cards inject here -->
                 </div>
             </div>
         </div>
@@ -161,7 +169,8 @@
         let myCardIds = [];
         let calledNumbersList = [];
         let selectedCardIds = []; 
-        let globalSelectedCards = []; // Kaardii namoonni filatan
+        let globalSelectedCards = []; 
+        let isLateJoiner = false;
 
         function getColumnInfo(num) {
             if (num >= 1 && num <= 15) return { letter: 'B', amLetter: 'ቢ', colClass: 'col-B' };
@@ -199,15 +208,15 @@
             numGrid.appendChild(cell);
         }
 
-        // 3. Stats, Timer, Global Cards
+        // 3. Stats fi Timer
         socket.on('room_stats', (stats) => {
             document.getElementById('player-count').innerText = stats.players;
             document.getElementById('prize-pool').innerText = stats.prize;
+            document.getElementById('derash-val').innerText = `Derash: ${stats.prize} ETB`;
         });
 
         socket.on('update_global_cards', (cards) => {
             globalSelectedCards = cards;
-            // Halluu diimaa kaardii namoonni biroo filatan agarsiisi
             for(let i=1; i<=500; i++) {
                 const btn = document.getElementById(`card-btn-${i}`);
                 if(btn) {
@@ -223,11 +232,8 @@
         socket.on('timer_update', (time) => {
             const timerBox = document.getElementById('timer-box');
             document.getElementById('timer-val').innerText = time;
-            if(time <= 5) {
-                timerBox.classList.add('warning');
-            } else {
-                timerBox.classList.remove('warning');
-            }
+            if(time <= 5) timerBox.classList.add('warning');
+            else timerBox.classList.remove('warning');
         });
 
         socket.on('status_update', (status) => {
@@ -237,14 +243,30 @@
             } else {
                 document.getElementById('screen-game').classList.add('hidden');
                 document.getElementById('screen-selection').classList.remove('hidden');
-                // Reset
                 document.querySelectorAll('.select-btn').forEach(b => b.classList.remove('selected', 'taken'));
                 selectedCardIds = [];
+                isLateJoiner = false;
             }
         });
 
-        // 4. Kaardii Hedduu (Swipe)
+        // 4. LATE JOINER
+        socket.on('late_joiner', () => {
+            isLateJoiner = true;
+            document.getElementById('screen-selection').classList.add('hidden');
+            document.getElementById('screen-game').classList.remove('hidden');
+            
+            const container = document.getElementById('my-cards-container');
+            container.innerHTML = `
+                <div class="late-joiner-box">
+                    ፍሬ ከር ካርድ ይምረጡ<br><br>
+                    <span style="color: #8b8b9f; font-size: 14px;">Select card next round</span>
+                </div>
+            `;
+        });
+
+        // 5. Kaardii Hedduu
         socket.on('your_cards', (data) => {
+            if(isLateJoiner) return; // Yoo late joiner ta'e kaardii hin argisiisu
             myCards = data.cards;
             myCardIds = data.cardIds;
             const container = document.getElementById('my-cards-container');
@@ -256,7 +278,7 @@
 
                 const header = document.createElement('div');
                 header.className = 'card-header';
-                header.innerText = `Card ${myCardIds[index]}`; // Lakkoofsa kaardii
+                header.innerText = `Card ${myCardIds[index]}`;
 
                 const cardDiv = document.createElement('div');
                 cardDiv.className = 'bingo-card';
@@ -287,7 +309,7 @@
             });
         });
 
-        // 5. Lakkoofsa Dhufu (Auto-marking fi Amharic Voice)
+        // 6. Lakkoofsa Dhufu (Auto-marking fi Amharic TTS)
         socket.on('new_number', (num) => {
             calledNumbersList.push(num);
             document.getElementById('called-count').innerText = `${calledNumbersList.length}/75`;
@@ -305,13 +327,11 @@
             recentContainer.appendChild(ball);
             if (recentContainer.children.length > 5) recentContainer.removeChild(recentContainer.firstChild);
 
-            // 🟢 SAGALEE AFAAN AMAARIFFAA
-            if ('speechSynthesis' in window) {
-                const utterance = new SpeechSynthesisUtterance(`${colInfo.amLetter} - ${num}`);
-                utterance.lang = 'am-ET'; // Amharic Voice
-                utterance.rate = 0.9;
-                window.speechSynthesis.speak(utterance);
-            }
+            // 🟢 SAGALEE AFAAN AMAARIFFAA (Google TTS)
+            const textToSpeak = `${colInfo.amLetter} ${num}`;
+            const ttsUrl = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(textToSpeak)}&tl=am&client=tw-ob`;
+            const audio = new Audio(ttsUrl);
+            audio.play().catch(e => console.log("Audio error:", e));
 
             const gridCell = document.getElementById(`grid-${num}`);
             if(gridCell) { 
@@ -320,14 +340,15 @@
                 gridCell.classList.add('last-called');
             }
             
-            // Kaardii hunda irratti mallattoo
-            myCards.forEach((_, index) => {
-                const cardCell = document.getElementById(`c${index}-cell-${num}`);
-                if (cardCell) cardCell.classList.add('marked', colInfo.colClass);
-            });
+            if(!isLateJoiner) {
+                myCards.forEach((_, index) => {
+                    const cardCell = document.getElementById(`c${index}-cell-${num}`);
+                    if (cardCell) cardCell.classList.add('marked', colInfo.colClass);
+                });
+            }
         });
 
-        // 6. Jalqabuu
+        // 7. Jalqabuu
         function startGame() {
             if (selectedCardIds.length === 0) return alert("እባክዎ ካርድ ይምረጡ! / Please select a card!");
             socket.emit('start_game', { cardIds: selectedCardIds });
@@ -335,14 +356,15 @@
             document.getElementById('screen-game').classList.remove('hidden');
         }
 
-        // 7. Bingo Tuquu
+        // 8. Bingo Tuquu (Yoo late joiner ta'e hin dandeessu)
         function callBingo() {
+            if(isLateJoiner) return;
             const userName = tg.initDataUnsafe?.user?.first_name || "Player";
             const userId = tg.initDataUnsafe?.user?.id; 
             socket.emit('claim_bingo', { cards: myCards, name: userName, userId: userId });
         }
 
-        // 8. Winner Overlay
+        // 9. Winner Overlay
         socket.on('winner_announced', (data) => {
             document.getElementById('winner-overlay').classList.remove('hidden');
             document.getElementById('win-num').innerText = data.winningNumber;
