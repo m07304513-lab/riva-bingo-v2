@@ -45,7 +45,7 @@ async function getUser(id, name) {
 bot.start(async (ctx) => {
     const user = await getUser(ctx.from.id, ctx.from.first_name);
     if (user.phone) return showMainMenu(ctx);
-    ctx.replyWithHTML(`🎉 <b>እንኳን ወደ ሪቫ ደራሽ ቢንጎ በደህና መጡ!</b>\n\n📱 ስልክ ቁጥርዎን ያግኙ እና <b>15 ብር</b> ቦነስ ይውሰዱ! 🎁`,
+    ctx.replyWithHTML(`🎉 <b>እንኳን ወደ ሪቫ ቢንጎ በደህና መጡ!</b>\n\n📱 ስልክ ቁጥርዎን ያግኙ እና <b>15 ብር</b> ቦነስ ይውሰዱ! 🎁`,
         Markup.keyboard([[Markup.button.contactRequest('📱 ስልክ ቁጥርዎን ያጋሩ / Share Contact')]]).resize());
 });
 
@@ -152,7 +152,6 @@ io.on('connection', (socket) => {
     io.emit('room_stats', { players: roomState.players, prize: Math.floor(roomState.players * 10 * 0.85) });
     io.emit('update_global_cards', roomState.globalSelectedCards);
     
-    // 🟢 Late Joiner Logic
     if (roomState.isGameRunning) {
         socket.emit('late_joiner');
     } else {
@@ -161,25 +160,34 @@ io.on('connection', (socket) => {
 
     checkTimer();
 
-    socket.on('card_selected', (cardId) => {
+    socket.on('card_selected', (data) => {
+        const { cardId, allSelected } = data;
         if (!roomState.globalSelectedCards.includes(cardId)) {
             roomState.globalSelectedCards.push(cardId);
             io.emit('update_global_cards', roomState.globalSelectedCards);
             checkTimer();
         }
+        // Generate cards for the user immediately
+        if (allSelected && allSelected.length > 0) {
+            let userCards = [];
+            for(let i=0; i<allSelected.length; i++) userCards.push(generateBingoCard());
+            socket.emit('your_cards', { cards: userCards, cardIds: allSelected });
+        }
     });
 
-    socket.on('card_deselected', (cardId) => {
+    socket.on('card_deselected', (data) => {
+        const { cardId, allSelected } = data;
         roomState.globalSelectedCards = roomState.globalSelectedCards.filter(id => id !== cardId);
         io.emit('update_global_cards', roomState.globalSelectedCards);
         checkTimer();
-    });
-
-    socket.on('start_game', (data) => {
-        const count = data.cardIds ? data.cardIds.length : 1;
-        let userCards = [];
-        for(let i=0; i<count; i++) userCards.push(generateBingoCard());
-        socket.emit('your_cards', { cards: userCards, cardIds: data.cardIds });
+        
+        if (allSelected && allSelected.length > 0) {
+            let userCards = [];
+            for(let i=0; i<allSelected.length; i++) userCards.push(generateBingoCard());
+            socket.emit('your_cards', { cards: userCards, cardIds: allSelected });
+        } else {
+            socket.emit('clear_cards');
+        }
     });
 
     socket.on('claim_bingo', async (data) => {
@@ -191,11 +199,11 @@ io.on('connection', (socket) => {
         for (let c = 0; c < cards.length; c++) {
             let card = cards[c];
             
-            // 1. Rows
+            // 1. Rows (Horizontal)
             for (let r = 0; r < 5; r++) {
                 if (card[r].every(num => num === 'FREE' || roomState.calledNumbers.includes(num))) { isWinner = true; winningCard = card; break; }
             }
-            // 2. Columns
+            // 2. Columns (Vertical)
             if (!isWinner) {
                 for (let col = 0; col < 5; col++) {
                     let colWin = true;
