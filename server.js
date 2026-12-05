@@ -65,7 +65,7 @@ function showMainMenu(ctx) {
 
 bot.hears('🎮 Play', async (ctx) => {
     const user = await getUser(ctx.from.id);
-    ctx.replyWithHTML(`🎮 <b>ጨዋታ ለመጀመር / Start Game</b>\n💰 <b>Balance:</b> ${user.playBalance} ETB`,
+    ctx.replyWithHTML(`🎮 <b>ጨዋታ ለመጀመር / Start Game</b>\n💰 <b>Balance:</b> ${user.playBalance} ETB\n\n👉 Stake: 10 ETB`,
         Markup.inlineKeyboard([[Markup.button.webApp('🎮 ካርድ / OPEN GAME', WEB_APP_URL)]]));
 });
 
@@ -78,7 +78,7 @@ let roomState = {
     timer: 40,
     isGameRunning: false,
     calledNumbers: [],
-    globalSelectedCards: [] // Kaardii namoonni filatan kuusuuf
+    globalSelectedCards: [] 
 };
 
 let timerInterval = null;
@@ -128,7 +128,6 @@ function startGameRound() {
     roomState.isGameRunning = true;
     roomState.calledNumbers = [];
     io.emit('status_update', 'playing');
-    io.emit('game_started');
     
     gameInterval = setInterval(() => {
         if (roomState.calledNumbers.length >= 75) {
@@ -136,7 +135,7 @@ function startGameRound() {
             gameInterval = null; 
             roomState.isGameRunning = false;
             io.emit('status_update', 'waiting');
-            roomState.globalSelectedCards = []; // Reset cards
+            roomState.globalSelectedCards = []; 
             io.emit('update_global_cards', roomState.globalSelectedCards);
             checkTimer();
             return;
@@ -145,16 +144,23 @@ function startGameRound() {
         do { num = Math.floor(Math.random() * 75) + 1; } while (roomState.calledNumbers.includes(num));
         roomState.calledNumbers.push(num); 
         io.emit('new_number', num);
-    }, 3000); // Sekondii 3tti tokko
+    }, 3000); 
 }
 
 io.on('connection', (socket) => {
     roomState.players++;
-    io.emit('room_stats', { players: roomState.players, prize: roomState.players * 10 });
+    io.emit('room_stats', { players: roomState.players, prize: Math.floor(roomState.players * 10 * 0.85) });
     io.emit('update_global_cards', roomState.globalSelectedCards);
+    
+    // 🟢 Late Joiner Logic
+    if (roomState.isGameRunning) {
+        socket.emit('late_joiner');
+    } else {
+        socket.emit('timer_update', roomState.timer);
+    }
+
     checkTimer();
 
-    // Yeroo namni kaardii filatu (Global update)
     socket.on('card_selected', (cardId) => {
         if (!roomState.globalSelectedCards.includes(cardId)) {
             roomState.globalSelectedCards.push(cardId);
@@ -185,11 +191,11 @@ io.on('connection', (socket) => {
         for (let c = 0; c < cards.length; c++) {
             let card = cards[c];
             
-            // 1. Rows (Sarara)
+            // 1. Rows
             for (let r = 0; r < 5; r++) {
                 if (card[r].every(num => num === 'FREE' || roomState.calledNumbers.includes(num))) { isWinner = true; winningCard = card; break; }
             }
-            // 2. Columns (Kolomnaa)
+            // 2. Columns
             if (!isWinner) {
                 for (let col = 0; col < 5; col++) {
                     let colWin = true;
@@ -199,7 +205,7 @@ io.on('connection', (socket) => {
                     if (colWin) { isWinner = true; winningCard = card; break; }
                 }
             }
-            // 3. Diagonals (Golga)
+            // 3. Diagonals
             if (!isWinner) {
                 let diag1 = true, diag2 = true;
                 for (let i = 0; i < 5; i++) {
@@ -208,12 +214,12 @@ io.on('connection', (socket) => {
                 }
                 if (diag1 || diag2) { isWinner = true; winningCard = card; }
             }
-            // 4. Four Corners (Koonaa Afur)
+            // 4. Four Corners
             if (!isWinner) {
                 const corners = [card[0][0], card[0][4], card[4][0], card[4][4]];
                 if (corners.every(num => num === 'FREE' || roomState.calledNumbers.includes(num))) { isWinner = true; winningCard = card; }
             }
-            // 5. T Corners (Koonaa T)
+            // 5. T Corners
             if (!isWinner) {
                 const tCoords = [[0,0],[0,1],[0,2],[0,3],[0,4], [1,0],[2,0], [1,4],[2,4]];
                 let tWin = true;
@@ -229,7 +235,7 @@ io.on('connection', (socket) => {
 
         if (isWinner) {
             const totalPool = roomState.players * 10; 
-            const prize = Math.floor(totalPool * 0.9); // 90% moo'aaf
+            const prize = Math.floor(totalPool * 0.85); // 85% moo'aaf
             
             if(userId) {
                 const user = await User.findOne({ telegramId: userId });
@@ -245,7 +251,7 @@ io.on('connection', (socket) => {
 
     socket.on('disconnect', () => {
         roomState.players--;
-        io.emit('room_stats', { players: roomState.players, prize: roomState.players * 10 });
+        io.emit('room_stats', { players: roomState.players, prize: Math.floor(roomState.players * 10 * 0.85) });
         checkTimer();
     });
 });
