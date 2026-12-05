@@ -3,67 +3,145 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Habesha Bingo Clone</title>
+    <title>Riva Bingo</title>
     <script src="/socket.io/socket.io.js"></script>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
+        :root {
+            --bg-color: #0a0914; /* Dukkana magariisa-bluu */
+            --panel-bg: #15122b; /* Bifa panelii */
+            --neon-cyan: #00e5ff; /* Blue ifaa */
+            --neon-purple: #9d00ff; /* Diimaa ifaa */
+            --gold: #ffca28; /* Keelloo */
+            --danger: #ff1744; /* Diimaa */
+            --text-main: #ffffff;
+            --text-muted: #8b8b9f;
+        }
+
         * { box-sizing: border-box; }
-        body { background-color: #0d2b1a; color: white; font-family: sans-serif; margin: 0; padding: 0; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+        body { 
+            background-color: var(--bg-color); 
+            color: var(--text-main); 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            margin: 0; padding: 0; height: 100vh; 
+            display: flex; flex-direction: column; overflow: hidden; 
+        }
         
         /* TOP BAR */
-        .top-bar { flex-shrink: 0; display: grid; grid-template-columns: repeat(5, 1fr); background: #081a0f; padding: 5px; font-size: 10px; color: #aaa; text-align: center; border-bottom: 1px solid #4caf50;}
-        .top-bar span { display: block; font-size: 14px; color: #d4af37; font-weight: bold; margin-top: 2px;}
+        .top-bar { 
+            flex-shrink: 0; display: grid; grid-template-columns: repeat(5, 1fr); 
+            background: var(--panel-bg); padding: 8px 5px; font-size: 10px; color: var(--text-muted); 
+            text-align: center; border-bottom: 2px solid var(--neon-purple);
+            box-shadow: 0 2px 15px rgba(157, 0, 255, 0.2);
+        }
+        .top-bar span { display: block; font-size: 14px; color: var(--neon-cyan); font-weight: bold; margin-top: 2px;}
 
         /* MAIN CONTENT (SPLIT VIEW) */
         #main-content { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
-        
-        /* GAME ROOM VIEW */
-        .game-room { display: flex; flex: 1; padding: 5px; gap: 5px; overflow: hidden; }
+        .game-room { display: flex; flex: 1; padding: 8px; gap: 8px; overflow: hidden; }
         
         /* LEFT PANEL (1-75 Grid) */
-        .left-panel { flex: 1; display: flex; flex-direction: column; background: #133d25; border: 1px solid #2e7d32; border-radius: 5px; padding: 5px; }
-        .letters-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; margin-bottom: 5px; text-align: center; color: #d4af37; font-weight: bold; font-size: 16px;}
-        .number-grid { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
-        .num-cell { background: #1a4a2e; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #888; border-radius: 3px; transition: 0.3s;}
-        .num-cell.called { background: #4caf50; color: white; font-weight: bold;}
-        .num-cell.last-called { background: #d4af37; color: black; border: 1px solid white; transform: scale(1.1);}
+        .left-panel { 
+            flex: 1; display: flex; flex-direction: column; 
+            background: var(--panel-bg); border: 1px solid rgba(0, 229, 255, 0.3); 
+            border-radius: 10px; padding: 8px; box-shadow: 0 0 10px rgba(0, 229, 255, 0.1);
+        }
+        .letters-row { 
+            display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 8px; 
+            text-align: center; color: var(--gold); font-weight: bold; font-size: 18px;
+            text-shadow: 0 0 5px rgba(255, 202, 40, 0.5);
+        }
+        .number-grid { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+        .num-cell { 
+            background: #1f1c3b; display: flex; align-items: center; justify-content: center; 
+            font-size: 12px; color: var(--text-muted); border-radius: 4px; transition: 0.3s;
+        }
+        .num-cell.called { 
+            background: var(--neon-cyan); color: #000; font-weight: bold;
+            box-shadow: 0 0 8px var(--neon-cyan); 
+        }
+        .num-cell.last-called { 
+            background: var(--gold); color: #000; border: 2px solid #fff; 
+            transform: scale(1.1); box-shadow: 0 0 12px var(--gold); z-index: 2;
+        }
 
         /* RIGHT PANEL (Card & Last Number) */
-        .right-panel { flex: 1; display: flex; flex-direction: column; gap: 5px; }
-        .last-num-box { background: #133d25; border: 1px solid #d4af37; border-radius: 5px; padding: 10px; text-align: center; }
-        .last-num-box h4 { margin: 0; font-size: 12px; color: #aaa;}
-        .last-num-box .big-num { font-size: 30px; color: #d4af37; font-weight: bold;}
+        .right-panel { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+        .last-num-box { 
+            background: var(--panel-bg); border: 1px solid var(--gold); 
+            border-radius: 10px; padding: 10px; text-align: center; 
+            box-shadow: 0 0 10px rgba(255, 202, 40, 0.2);
+        }
+        .last-num-box h4 { margin: 0; font-size: 12px; color: var(--text-muted); text-transform: uppercase;}
+        .last-num-box .big-num { font-size: 35px; color: var(--gold); font-weight: bold; text-shadow: 0 0 10px var(--gold);}
 
-        .card-container { flex: 1; background: #133d25; border: 2px solid #d4af37; border-radius: 5px; padding: 5px; display: flex; flex-direction: column; justify-content: center;}
-        .card-header { text-align: center; color: #d4af37; font-weight: bold; font-size: 12px; margin-bottom: 5px;}
-        .bingo-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; margin-bottom: 2px;}
-        .bingo-cell { background: #1a4a2e; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: bold; border-radius: 3px; aspect-ratio: 1;}
-        .bingo-cell.marked { background: #4caf50; color: white;}
-        .bingo-cell.free { background: #d4af37; color: black;}
-        .empty-card-text { text-align: center; color: #d4af37; font-size: 14px; padding: 20px;}
+        .card-container { 
+            flex: 1; background: var(--panel-bg); border: 2px solid var(--neon-purple); 
+            border-radius: 10px; padding: 8px; display: flex; flex-direction: column; justify-content: center;
+            box-shadow: 0 0 15px rgba(157, 0, 255, 0.2);
+        }
+        .bingo-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; margin-bottom: 3px;}
+        .bingo-cell { 
+            background: #1f1c3b; display: flex; align-items: center; justify-content: center; 
+            font-size: 14px; font-weight: bold; border-radius: 4px; aspect-ratio: 1; transition: 0.3s;
+        }
+        .bingo-cell.marked { 
+            background: var(--neon-cyan); color: #000; 
+            box-shadow: inset 0 0 8px rgba(0,0,0,0.3), 0 0 8px var(--neon-cyan);
+        }
+        .bingo-cell.free { background: var(--gold); color: #000; box-shadow: 0 0 8px var(--gold);}
+        .empty-card-text { text-align: center; color: var(--neon-cyan); font-size: 14px; padding: 20px; opacity: 0.7;}
 
         /* SELECTION VIEW (1-500) */
-        #screen-selection { flex: 1; padding: 10px; overflow-y: auto; background: #0d2b1a; }
-        .card-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; padding-bottom: 80px; }
-        .select-btn { background: #1a4a2e; border: 1px solid #2e7d32; color: white; padding: 10px 0; border-radius: 3px; font-weight: bold; font-size: 12px; text-align: center;}
-        .select-btn.selected { background: #d4af37; color: black; border-color: white;} 
-        .select-btn.taken { background: #b71c1c; border-color: #e53935; color: #888; text-decoration: line-through; pointer-events: none;}
-        .start-btn { position: fixed; bottom: 70px; left: 5%; width: 90%; background: #d4af37; color: black; padding: 15px; border: none; border-radius: 30px; font-weight: bold; font-size: 18px; z-index: 10;}
+        #screen-selection { flex: 1; padding: 10px; overflow-y: auto; background: var(--bg-color); }
+        .card-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; padding-bottom: 80px; }
+        .select-btn { 
+            background: #1f1c3b; border: 1px solid var(--text-muted); color: var(--text-main); 
+            padding: 10px 0; border-radius: 5px; font-weight: bold; font-size: 12px; text-align: center; transition: 0.2s;
+        }
+        .select-btn.selected { 
+            background: var(--neon-cyan); color: #000; border-color: #fff; 
+            transform: scale(1.1); box-shadow: 0 0 10px var(--neon-cyan); z-index: 2;
+        } 
+        .select-btn.taken { 
+            background: rgba(255, 23, 68, 0.2); border-color: var(--danger); 
+            color: var(--danger); text-decoration: line-through; pointer-events: none;
+        }
+        
+        .start-btn { 
+            position: fixed; bottom: 70px; left: 5%; width: 90%; 
+            background: linear-gradient(90deg, var(--neon-purple), var(--neon-cyan)); 
+            color: white; padding: 15px; border: none; border-radius: 30px; 
+            font-weight: bold; font-size: 18px; z-index: 10;
+            box-shadow: 0 4px 15px rgba(0, 229, 255, 0.4);
+        }
 
         /* BOTTOM NAV */
-        .bottom-nav { flex-shrink: 0; display: flex; justify-content: space-around; background: #081a0f; border-top: 2px solid #4caf50; padding: 8px 0; z-index: 100; font-size: 11px; color: #aaa; }
+        .bottom-nav { 
+            flex-shrink: 0; display: flex; justify-content: space-around; 
+            background: var(--panel-bg); border-top: 2px solid var(--neon-purple); 
+            padding: 8px 0; z-index: 100; font-size: 11px; color: var(--text-muted); 
+        }
         .bottom-nav div { display: flex; flex-direction: column; align-items: center; gap: 2px;}
-        .bottom-nav .active { color: #d4af37; }
+        .bottom-nav .active { color: var(--neon-cyan); text-shadow: 0 0 5px var(--neon-cyan); }
 
-        /* WINNER OVERLAY */
-        #winner-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(13, 43, 26, 0.95); z-index: 2000; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; text-align: center;}
-        .winner-title { color: #d4af37; font-size: 30px; margin: 0;}
-        .winner-sub { font-size: 14px; color: #ccc; margin: 10px 0;}
-        .winner-info { font-size: 18px; font-weight: bold; margin-bottom: 15px;}
-        .winning-card-display { background: #133d25; border: 2px solid #d4af37; padding: 10px; border-radius: 10px; margin-bottom: 20px;}
-        .winning-card-display .bingo-cell { border: 1px solid #2e7d32; }
-        .winning-card-display .highlight { border: 2px solid #d4af37; box-shadow: 0 0 10px #d4af37;}
-        .countdown { color: #d4af37; font-size: 16px; font-weight: bold;}
+        /* WINNER OVERLAY (Bifa Moo'annaa) */
+        #winner-overlay { 
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            background: rgba(10, 9, 20, 0.95); backdrop-filter: blur(5px); 
+            z-index: 2000; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; text-align: center;
+        }
+        .winner-title { color: var(--gold); font-size: 35px; margin: 0; text-shadow: 0 0 15px var(--gold);}
+        .winner-sub { font-size: 14px; color: var(--text-muted); margin: 10px 0;}
+        .winner-info { font-size: 18px; font-weight: bold; margin-bottom: 15px; color: var(--neon-cyan); text-shadow: 0 0 8px var(--neon-cyan);}
+        .winning-card-display { 
+            background: var(--panel-bg); border: 2px solid var(--gold); 
+            padding: 10px; border-radius: 10px; margin-bottom: 20px;
+            box-shadow: 0 0 20px rgba(255, 202, 40, 0.3);
+        }
+        .winning-card-display .bingo-cell { border: 1px solid #333; }
+        .winning-card-display .highlight { border: 2px solid var(--gold); box-shadow: 0 0 10px var(--gold);}
+        .countdown { color: var(--neon-cyan); font-size: 18px; font-weight: bold;}
 
         .hidden { display: none !important; }
     </style>
@@ -84,8 +162,8 @@
         <!-- SCREEN 1: SELECTION -->
         <div id="screen-selection">
             <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
-                <b style="color:#d4af37;">Select Cards (1-500)</b>
-                <b style="color:#4caf50;">Derash: <span id="derash-val">10</span> ETB</b>
+                <b style="color:var(--neon-cyan);">Select Cards (1-500)</b>
+                <b style="color:var(--gold);">Derash: <span id="derash-val">10</span> ETB</b>
             </div>
             <div class="card-grid" id="card-grid"></div>
             <button class="start-btn" onclick="startGame()">▶️ ጨዋታ ጀምር (Start Game)</button>
@@ -125,7 +203,7 @@
     <div id="winner-overlay" class="hidden">
         <h1 class="winner-title">BINGO! 🏆</h1>
         <div class="winner-sub">Winning number <b id="win-num"></b> · <span id="win-prize"></span> ETB per winning card</div>
-        <div class="winner-info"><span id="win-name"></span> &nbsp; <span id="win-amount" style="color:#d4af37;"></span> ETB</div>
+        <div class="winner-info"><span id="win-name"></span> &nbsp; <span id="win-amount"></span> ETB</div>
         <div class="winning-card-display" id="winning-card-display"></div>
         <div class="countdown">Next round in <span id="countdown">4</span>s</div>
     </div>
@@ -191,7 +269,7 @@
                 return;
             }
 
-            // Kaardii tokkoof qofa agarsiisuu (yookaan filannoo yoo barbaadde)
+            // Kaardii tokkoof qofa agarsiisuu
             let card = myCards[0]; 
             const cardDiv = document.createElement('div');
             
