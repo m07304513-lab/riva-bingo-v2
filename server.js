@@ -18,7 +18,7 @@ const bot = new Telegraf(process.env.BOT_TOKEN, {
 
 const WEB_APP_URL = process.env.WEB_APP_URL || 'https://example.com';
 
-// DATABASE
+// 🟢 DATABASE
 mongoose.connect(process.env.MONGODB_URI)
     .then(() => console.log("📁 MongoDB Database connect ta'eera!"))
     .catch(err => console.error("Database Error:", err));
@@ -35,13 +35,13 @@ const User = mongoose.model('User', UserSchema);
 async function getUser(id, name) {
     let user = await User.findOne({ telegramId: id });
     if (!user) {
-        user = new User({ telegramId: id, firstName: name });
+        user = new User({ telegramId: id, firstName: name, playBalance: 15 });
         await user.save();
     }
     return user;
 }
 
-// BOT MENU
+// 🟢 BOT MENU
 bot.start(async (ctx) => {
     const user = await getUser(ctx.from.id, ctx.from.first_name);
     if (user.phone) return showMainMenu(ctx);
@@ -69,15 +69,20 @@ bot.hears('🎮 Play', async (ctx) => {
         Markup.inlineKeyboard([[Markup.button.webApp('🎮 ካርድ / OPEN GAME', WEB_APP_URL)]]));
 });
 
-bot.launch().catch(err => console.error("Bot Launch Error:", err));
+bot.launch().catch(err => console.error("Bot Error:", err));
 app.use(express.static('public'));
 
-// 🟢 GAME LOGIC FI TIMER
-let calledNumbers = [];
-let numberInterval = null;
-let playersInRoom = 0;
-let roomTimer = 40;
+// 🟢 GAME LOGIC FI STATE
+let roomState = {
+    players: 0,
+    timer: 40,
+    isGameRunning: false,
+    calledNumbers: [],
+    globalSelectedCards: [] // Kaardii namoonni filatan kuusuuf
+};
+
 let timerInterval = null;
+let gameInterval = null;
 
 function generateBingoCard() {
     const card = [];
@@ -96,78 +101,100 @@ function generateBingoCard() {
     return formattedCard;
 }
 
-// 🟢 TIMER (40s, 3 Players)
-function checkRoomStatus() {
-    if (playersInRoom >= 3 && !timerInterval && !numberInterval) {
-        roomTimer = 40;
-        io.emit('timer_update', roomTimer);
+function checkTimer() {
+    if (roomState.globalSelectedCards.length >= 3 && !roomState.isGameRunning && !timerInterval) {
+        roomState.timer = 40;
+        io.emit('timer_update', roomState.timer);
+        
         timerInterval = setInterval(() => {
-            roomTimer--;
-            io.emit('timer_update', roomTimer);
-            if (roomTimer <= 0) {
+            roomState.timer--;
+            io.emit('timer_update', roomState.timer);
+            
+            if (roomState.timer <= 0) {
                 clearInterval(timerInterval);
                 timerInterval = null;
                 startGameRound();
             }
         }, 1000);
-    } else if (playersInRoom < 3 && timerInterval) {
+    } else if (roomState.globalSelectedCards.length < 3 && timerInterval) {
         clearInterval(timerInterval);
         timerInterval = null;
-        roomTimer = 40;
-        io.emit('timer_update', roomTimer);
-        io.emit('status_update', 'waiting');
+        roomState.timer = 40;
+        io.emit('timer_update', roomState.timer);
     }
 }
 
 function startGameRound() {
-    calledNumbers = [];
+    roomState.isGameRunning = true;
+    roomState.calledNumbers = [];
     io.emit('status_update', 'playing');
     io.emit('game_started');
     
-    numberInterval = setInterval(() => {
-        if (calledNumbers.length >= 75) {
-            clearInterval(numberInterval); numberInterval = null; 
-            checkRoomStatus();
+    gameInterval = setInterval(() => {
+        if (roomState.calledNumbers.length >= 75) {
+            clearInterval(gameInterval); 
+            gameInterval = null; 
+            roomState.isGameRunning = false;
+            io.emit('status_update', 'waiting');
+            roomState.globalSelectedCards = []; // Reset cards
+            io.emit('update_global_cards', roomState.globalSelectedCards);
+            checkTimer();
             return;
         }
         let num;
-        do { num = Math.floor(Math.random() * 75) + 1; } while (calledNumbers.includes(num));
-        calledNumbers.push(num); 
+        do { num = Math.floor(Math.random() * 75) + 1; } while (roomState.calledNumbers.includes(num));
+        roomState.calledNumbers.push(num); 
         io.emit('new_number', num);
     }, 3000); // Sekondii 3tti tokko
 }
 
 io.on('connection', (socket) => {
-    playersInRoom++;
-    io.emit('room_stats', { players: playersInRoom, prize: playersInRoom * 10 });
-    checkRoomStatus();
+    roomState.players++;
+    io.emit('room_stats', { players: roomState.players, prize: roomState.players * 10 });
+    io.emit('update_global_cards', roomState.globalSelectedCards);
+    checkTimer();
+
+    // Yeroo namni kaardii filatu (Global update)
+    socket.on('card_selected', (cardId) => {
+        if (!roomState.globalSelectedCards.includes(cardId)) {
+            roomState.globalSelectedCards.push(cardId);
+            io.emit('update_global_cards', roomState.globalSelectedCards);
+            checkTimer();
+        }
+    });
+
+    socket.on('card_deselected', (cardId) => {
+        roomState.globalSelectedCards = roomState.globalSelectedCards.filter(id => id !== cardId);
+        io.emit('update_global_cards', roomState.globalSelectedCards);
+        checkTimer();
+    });
 
     socket.on('start_game', (data) => {
         const count = data.cardIds ? data.cardIds.length : 1;
         let userCards = [];
         for(let i=0; i<count; i++) userCards.push(generateBingoCard());
-        socket.emit('your_cards', userCards);
+        socket.emit('your_cards', { cards: userCards, cardIds: data.cardIds });
     });
 
     socket.on('claim_bingo', async (data) => {
         const { cards, name, userId } = data; 
         let isWinner = false;
         let winningCard = null;
-        let winningNumber = calledNumbers[calledNumbers.length - 1];
+        let winningNumber = roomState.calledNumbers[roomState.calledNumbers.length - 1];
 
         for (let c = 0; c < cards.length; c++) {
             let card = cards[c];
             
             // 1. Rows (Sarara)
             for (let r = 0; r < 5; r++) {
-                if (card[r].every(num => num === 'FREE' || calledNumbers.includes(num))) { isWinner = true; winningCard = card; break; }
+                if (card[r].every(num => num === 'FREE' || roomState.calledNumbers.includes(num))) { isWinner = true; winningCard = card; break; }
             }
             // 2. Columns (Kolomnaa)
             if (!isWinner) {
                 for (let col = 0; col < 5; col++) {
                     let colWin = true;
                     for (let r = 0; r < 5; r++) {
-                        if (card[r][col] !== 'FREE' && !calledNumbers.includes(card[r][col])) { colWin = false; break; }
+                        if (card[r][col] !== 'FREE' && !roomState.calledNumbers.includes(card[r][col])) { colWin = false; break; }
                     }
                     if (colWin) { isWinner = true; winningCard = card; break; }
                 }
@@ -176,15 +203,15 @@ io.on('connection', (socket) => {
             if (!isWinner) {
                 let diag1 = true, diag2 = true;
                 for (let i = 0; i < 5; i++) {
-                    if (card[i][i] !== 'FREE' && !calledNumbers.includes(card[i][i])) diag1 = false;
-                    if (card[i][4 - i] !== 'FREE' && !calledNumbers.includes(card[i][4 - i])) diag2 = false;
+                    if (card[i][i] !== 'FREE' && !roomState.calledNumbers.includes(card[i][i])) diag1 = false;
+                    if (card[i][4 - i] !== 'FREE' && !roomState.calledNumbers.includes(card[i][4 - i])) diag2 = false;
                 }
                 if (diag1 || diag2) { isWinner = true; winningCard = card; }
             }
             // 4. Four Corners (Koonaa Afur)
             if (!isWinner) {
                 const corners = [card[0][0], card[0][4], card[4][0], card[4][4]];
-                if (corners.every(num => num === 'FREE' || calledNumbers.includes(num))) { isWinner = true; winningCard = card; }
+                if (corners.every(num => num === 'FREE' || roomState.calledNumbers.includes(num))) { isWinner = true; winningCard = card; }
             }
             // 5. T Corners (Koonaa T)
             if (!isWinner) {
@@ -192,7 +219,7 @@ io.on('connection', (socket) => {
                 let tWin = true;
                 for (let coord of tCoords) {
                     let val = card[coord[0]][coord[1]];
-                    if (val !== 'FREE' && !calledNumbers.includes(val)) { tWin = false; break; }
+                    if (val !== 'FREE' && !roomState.calledNumbers.includes(val)) { tWin = false; break; }
                 }
                 if (tWin) { isWinner = true; winningCard = card; }
             }
@@ -201,7 +228,7 @@ io.on('connection', (socket) => {
         }
 
         if (isWinner) {
-            const totalPool = playersInRoom * 10; 
+            const totalPool = roomState.players * 10; 
             const prize = Math.floor(totalPool * 0.9); // 90% moo'aaf
             
             if(userId) {
@@ -209,16 +236,17 @@ io.on('connection', (socket) => {
                 if(user) { user.playBalance += prize; await user.save(); }
             }
             io.emit('winner_announced', { name: name, prize: prize, winningCard: winningCard, winningNumber: winningNumber });
-            clearInterval(numberInterval); numberInterval = null;
+            clearInterval(gameInterval); gameInterval = null;
+            roomState.isGameRunning = false;
         } else {
             socket.emit('bingo_invalid'); 
         }
     });
 
     socket.on('disconnect', () => {
-        playersInRoom--;
-        io.emit('room_stats', { players: playersInRoom, prize: playersInRoom * 10 });
-        checkRoomStatus();
+        roomState.players--;
+        io.emit('room_stats', { players: roomState.players, prize: roomState.players * 10 });
+        checkTimer();
     });
 });
 
