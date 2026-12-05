@@ -19,9 +19,23 @@
             margin: 0; padding: 0; height: 100vh; display: flex; flex-direction: column; overflow: hidden; 
         }
         
+        /* 🟢 WELCOME SCREEN */
+        #screen-welcome {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg-dark); z-index: 9999; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; padding: 20px; text-align: center;
+        }
+        .welcome-title { color: var(--color-B); font-size: 32px; font-family: 'Orbitron'; margin-bottom: 10px; text-shadow: 0 0 10px var(--color-B);}
+        .welcome-rules { background: var(--panel-bg); border: 1px solid var(--glass-border); padding: 20px; border-radius: 12px; margin-bottom: 30px; text-align: left; font-size: 14px; line-height: 1.6;}
+        .welcome-rules b { color: var(--color-I); }
+        .start-welcome-btn { 
+            background: linear-gradient(90deg, var(--color-G), var(--color-I)); color: white; border: none; 
+            padding: 15px 40px; border-radius: 30px; font-weight: bold; font-size: 20px; font-family: 'Orbitron';
+            box-shadow: 0 4px 15px rgba(0, 229, 255, 0.4); cursor: pointer;
+        }
+
         /* 🟢 KUTAA DURAA (SELECTION) GUBBAA */
         .selection-top-container { flex-shrink: 0; padding: 10px 10px 0 10px; display: flex; flex-direction: column; gap: 8px;}
-        
         .selection-top-row { display: flex; gap: 5px; }
         .selection-box { background: var(--panel-bg); backdrop-filter: blur(10px); border: 1px solid var(--glass-border); border-radius: 12px; padding: 8px; text-align: center; flex: 1; font-size: 11px; color: var(--text-muted);}
         .selection-box.large { flex: 2; }
@@ -29,18 +43,10 @@
         .selection-box .value { font-size: 18px; color: var(--color-I); font-weight: bold; font-family: 'Orbitron', sans-serif;}
         .selection-box .value.gold { color: var(--color-B); }
         .selection-box .value.red { color: var(--color-O); animation: pulse 1s infinite; }
-        
-        .deposit-btn { 
-            background: linear-gradient(90deg, var(--color-G), var(--color-I)); color: white; border: none; 
-            padding: 12px; border-radius: 12px; font-weight: bold; font-size: 14px; width: 100%; margin-top: 5px;
-        }
+        .deposit-btn { background: linear-gradient(90deg, var(--color-G), var(--color-I)); color: white; border: none; padding: 12px; border-radius: 12px; font-weight: bold; font-size: 14px; width: 100%; margin-top: 5px;}
 
         /* 🟢 KUTAA TAPHAA (GAME ROOM) GUBBAA */
-        .game-top-container { 
-            flex-shrink: 0; padding: 10px 10px 0 10px; display: none; 
-            background: var(--panel-bg); backdrop-filter: blur(10px); border: 1px solid var(--glass-border); 
-            border-radius: 12px; margin: 10px 10px 0 10px; padding: 8px; text-align: center; font-size: 10px; color: var(--text-muted);
-        }
+        .game-top-container { flex-shrink: 0; display: none; background: var(--panel-bg); backdrop-filter: blur(10px); border: 1px solid var(--glass-border); border-radius: 12px; margin: 10px 10px 0 10px; padding: 8px; text-align: center; font-size: 10px; color: var(--text-muted);}
         .game-top-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px;}
         .game-top-row span { display: block; font-size: 14px; color: var(--color-I); font-weight: bold; font-family: 'Orbitron', sans-serif;}
         .game-top-row .stat-item.prize span { color: var(--color-B); }
@@ -75,7 +81,7 @@
         .voice-btn { background: #2a1a45; border: 1px solid var(--color-I); border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; font-size: 20px; cursor: pointer;}
 
         /* 🟢 CARDS CONTAINER (SWIPE) */
-        .cards-container { flex: 1; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 10px; padding-bottom: 5px; }
+        .cards-container { flex: 1; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 10px; padding-bottom: 40px;}
         .bingo-card-wrapper { min-width: 100%; scroll-snap-align: center; display: flex; flex-direction: column; }
         .card-header { text-align: center; font-family: 'Orbitron'; font-weight: bold; color: var(--color-I); margin-bottom: 5px; font-size: 14px;}
         .bingo-card { background: var(--panel-bg); border: 1px solid var(--glass-border); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; justify-content: center; flex: 1;}
@@ -85,6 +91,10 @@
         .bingo-cell.marked.col-N { background: var(--color-N); color: #000; } .bingo-cell.marked.col-G { background: var(--color-G); color: #000; }
         .bingo-cell.marked.col-O { background: var(--color-O); color: #000; }
         .bingo-cell.free { background: var(--color-B); color: #000; }
+        
+        /* BINGO BUTTON (Gadi) */
+        .bingo-btn-container { position: absolute; bottom: 60px; left: 50%; transform: translateX(-50%); width: 90%; z-index: 500; display: flex; justify-content: center;}
+        .bingo-btn { background: var(--color-O); color: white; border: none; padding: 15px 40px; border-radius: 30px; font-weight: bold; font-size: 20px; font-family: 'Orbitron'; box-shadow: 0 4px 15px rgba(255, 23, 68, 0.5); animation: pulse 2s infinite; width: 100%;}
         
         /* 🟢 LATE JOINER DASHED BOX */
         .late-joiner-box { 
@@ -104,24 +114,39 @@
         .select-btn.taken { background: rgba(255, 23, 68, 0.4); border-color: var(--color-O); color: #fff; pointer-events: none; } 
 
         /* BOTTOM NAV */
-        .bottom-nav { flex-shrink: 0; display: flex; justify-content: space-around; background: rgba(10, 9, 20, 0.9); backdrop-filter: blur(15px); border-top: 1px solid var(--glass-border); padding: 10px 0; z-index: 100; font-size: 11px; color: var(--text-muted); }
+        .bottom-nav { flex-shrink: 0; display: flex; justify-content: space-around; background: rgba(10, 9, 20, 0.9); backdrop-filter: blur(15px); border-top: 1px solid var(--glass-border); padding: 10px 0; z-index: 1000; font-size: 11px; color: var(--text-muted); }
         .bottom-nav div { display: flex; flex-direction: column; align-items: center; gap: 4px; }
         .bottom-nav .active { color: var(--color-I); }
         
         /* WINNER OVERLAY */
-        #winner-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(10, 9, 20, 0.95); backdrop-filter: blur(8px); z-index: 2000; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; text-align: center;}
+        #winner-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(10, 9, 20, 0.95); backdrop-filter: blur(8px); z-index: 3000; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; text-align: center;}
         .winner-title { color: var(--color-B); font-size: 40px; margin: 0; font-family: 'Orbitron'; text-shadow: 0 0 15px var(--color-B); }
         .winning-card-display { background: var(--panel-bg); border: 2px solid var(--color-B); padding: 10px; border-radius: 12px; margin-bottom: 20px; width: 100%; max-width: 300px;}
         .countdown { color: var(--color-I); font-size: 18px; font-weight: bold; font-family: 'Orbitron'; }
 
         .hidden { display: none !important; }
-        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+        @keyframes pulse { 0% { opacity: 1; transform: scale(1); } 50% { opacity: 0.8; transform: scale(1.05); } 100% { opacity: 1; transform: scale(1); } }
         @keyframes popIn { 0% { transform: scale(0.5); opacity: 0; } 80% { transform: scale(1.1); } 100% { transform: scale(1); opacity: 1; } }
     </style>
 </head>
 <body>
+    
+    <!-- 🟢 WELCOME SCREEN -->
+    <div id="screen-welcome">
+        <h1 class="welcome-title">Riva Bingo 🎰</h1>
+        <div class="welcome-rules">
+            🎉 <b>እንኳን ወደ ሪቫ ቢንጎ በደህና መጡ!</b><br>
+            💰 የካርድ ዋጋ: <b>10 ብር</b> | 🏆 አሸናፊው የሚያገኘው: <b>85%</b><br>
+            🎯 አሸናፊ የሚሆኑበት መንገዶች: መስመር, አምድ, ዲያጎናል, አራት ማዕዘን እና T-ኮርነር።<br><br>
+            🎉 <b>Welcome to Riva Bingo!</b><br>
+            💰 Card Price: <b>10 ETB</b> | 🏆 Winner Prize: <b>85%</b><br>
+            🎯 Winning Patterns: Row, Column, Diagonal, Four Corners, T-Corners.
+        </div>
+        <button class="start-welcome-btn" onclick="startWelcome()">▶️ ጨዋታ ጀምር / START GAME</button>
+    </div>
+
     <!-- 🟢 KUTAA DURAA GUBBAA -->
-    <div class="selection-top-container" id="selection-top">
+    <div class="selection-top-container hidden" id="selection-top">
         <div class="selection-top-row">
             <div class="selection-box large"><h4>STARTS IN</h4><div class="value" id="timer-val">40</div></div>
             <div class="selection-box large"><h4>BALANCE</h4><div class="value gold">15 ETB</div></div>
@@ -151,13 +176,12 @@
     <!-- MAIN CONTENT -->
     <div id="main-content">
         <!-- SCREEN 1: SELECTION -->
-        <div id="screen-selection">
+        <div id="screen-selection" class="hidden">
             <div class="stake-info">
                 <span>Stake: 10 ETB</span>
                 <span>Select Cards (1-500)</span>
             </div>
             <div class="card-grid" id="card-grid"></div>
-            <!-- Button "Start Game" haqameera -->
         </div>
 
         <!-- SCREEN 2: GAME ROOM -->
@@ -181,9 +205,14 @@
             </div>
         </div>
     </div>
+    
+    <!-- BINGO BUTTON -->
+    <div class="bingo-btn-container hidden" id="bingo-btn-container">
+        <button class="bingo-btn" onclick="callBingo()">🔥 BINGO!</button>
+    </div>
 
     <!-- BOTTOM NAV -->
-    <div class="bottom-nav">
+    <div class="bottom-nav hidden" id="bottom-nav">
         <div class="active"><div class="icon">🎯</div>Game</div>
         <div><div class="icon">💰</div>Deposit</div>
         <div><div class="icon">📜</div>History</div>
@@ -202,7 +231,19 @@
         let selectedCardIds = []; 
         let globalSelectedCards = []; 
         let isLateJoiner = false;
-        let isVoiceOn = true; // Voice ON by default
+        let isVoiceOn = true; 
+
+        // 🟢 WELCOME SCREEN (Unlock Audio)
+        function startWelcome() {
+            document.getElementById('screen-welcome').classList.add('hidden');
+            document.getElementById('selection-top').classList.remove('hidden');
+            document.getElementById('screen-selection').classList.remove('hidden');
+            document.getElementById('bottom-nav').classList.remove('hidden');
+            
+            // Unlock audio context
+            const silentAudio = new Audio('data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA');
+            silentAudio.play().catch(e => console.log("Audio unlock error:", e));
+        }
 
         // Voice Toggle Logic
         document.getElementById('voice-toggle').addEventListener('click', function() {
@@ -228,14 +269,11 @@
                 if(selectedCardIds.includes(i)) {
                     selectedCardIds = selectedCardIds.filter(id => id !== i);
                     btn.classList.remove('selected');
-                    socket.emit('card_deselected', i);
+                    socket.emit('card_deselected', { cardId: i, allSelected: selectedCardIds });
                 } else {
                     selectedCardIds.push(i);
                     btn.classList.add('selected');
-                    socket.emit('card_selected', i);
-                    
-                    // 🟢 Kaardii filachuu qofa irratti muul'achuu
-                    socket.emit('start_game', { cardIds: [i] });
+                    socket.emit('card_selected', { cardId: i, allSelected: selectedCardIds });
                 }
             };
             cardGrid.appendChild(btn);
@@ -284,11 +322,13 @@
                 document.getElementById('screen-selection').classList.add('hidden');
                 document.getElementById('game-top').style.display = 'block';
                 document.getElementById('screen-game').classList.remove('hidden');
+                document.getElementById('bingo-btn-container').classList.remove('hidden');
             } else {
                 document.getElementById('selection-top').classList.remove('hidden');
                 document.getElementById('screen-selection').classList.remove('hidden');
                 document.getElementById('game-top').style.display = 'none';
                 document.getElementById('screen-game').classList.add('hidden');
+                document.getElementById('bingo-btn-container').classList.add('hidden');
                 
                 document.querySelectorAll('.select-btn').forEach(b => b.classList.remove('selected', 'taken'));
                 selectedCardIds = [];
@@ -360,6 +400,12 @@
             });
         });
 
+        socket.on('clear_cards', () => {
+            document.getElementById('my-cards-container').innerHTML = '';
+            myCards = [];
+            myCardIds = [];
+        });
+
         // 6. Lakkoofsa Dhufu (Auto-marking fi Amharic TTS)
         socket.on('new_number', (num) => {
             calledNumbersList.push(num);
@@ -401,7 +447,7 @@
             }
         });
 
-        // 7. Bingo Tuquu (Yoo late joiner ta'e hin dandeessu)
+        // 7. Bingo Tuquu
         function callBingo() {
             if(isLateJoiner) return;
             const userName = tg.initDataUnsafe?.user?.first_name || "Player";
