@@ -2,80 +2,141 @@
 <html>
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Habesha Bingo Clone</title>
     <script src="/socket.io/socket.io.js"></script>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
-        :root { --bg: #0f1710; --panel: #1e2a22; --gold: #d4af37; --green: #2e7d32; --red: #c62828; }
-        body { background-color: var(--bg); color: white; font-family: sans-serif; margin: 0; padding: 5px; text-align: center; font-size: 14px;}
+        * { box-sizing: border-box; }
         
-        /* Top Bar */
-        .top-bar { display: grid; grid-template-columns: repeat(5, 1fr); background: #152018; border: 1px solid var(--green); border-radius: 5px; padding: 5px; margin-bottom: 10px; font-size: 10px; color: #aaa;}
-        .top-bar span { display: block; font-size: 14px; color: var(--gold); font-weight: bold; margin-top: 2px;}
+        /* 🟢 BODY FLEXBOX (Kun gubbaa fi jala dhaabbataa akka turu godha) */
+        body { 
+            background-color: #0b2215; 
+            color: white; 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            margin: 0; 
+            padding: 0; 
+            height: 100vh; 
+            display: flex; 
+            flex-direction: column; 
+            overflow: hidden; 
+            touch-action: pan-y; /* Harkisaa ol/gad akka deemu */
+        }
         
-        /* Game Layout */
+        /* 🟢 1. GUBBAA (FIXED TOP) */
+        #top-section { 
+            flex-shrink: 0; /* Akka hin xiqqaanne */
+            background: #0b2215; 
+            padding: 10px 10px 5px 10px;
+            border-bottom: 1px solid #1a4a2e;
+        }
+        .top-stats { display: flex; flex-wrap: wrap; gap: 5px; justify-content: space-between; }
+        .stat-box { background: #133d25; border: 1px solid #4caf50; border-radius: 8px; padding: 8px; flex: 1; min-width: 30%; text-align: center;}
+        .stat-box h4 { margin: 0; font-size: 11px; color: #aaa; text-transform: uppercase; }
+        .stat-box .value { font-size: 18px; color: #d4af37; font-weight: bold; margin-top: 3px;}
+        .deposit-btn { background: #d4af37; color: black; border: none; padding: 10px 20px; border-radius: 20px; font-weight: bold; font-size: 14px; width: 100%; margin-top: 10px;}
+        .random-container { display: flex; justify-content: flex-end; margin-top: 10px; }
+        .random-btn { background: #d4af37; color: black; border: none; padding: 8px 15px; border-radius: 8px; font-weight: bold; font-size: 14px; }
+
+        /* 🟢 2. GIDDUU (SCROLLABLE) */
+        #main-content {
+            flex: 1; /* Bakka hafe hunda fudhata */
+            overflow-y: auto; /* Asitti harkisaa ol/gad deema */
+            -webkit-overflow-scrolling: touch; /* Bilbila irratti smooth akka ta'u */
+            padding: 10px;
+            padding-bottom: 80px; /* Bakka button jalqabaa */
+        }
+        
+        /* Kaardii Filannoo (1-500) */
+        .card-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; }
+        .select-btn { background: #1a4a2e; border: 1px solid #2e7d32; color: white; padding: 8px 0; border-radius: 3px; font-weight: bold; cursor: pointer; font-size: 10px; transition: 0.2s; text-align: center;}
+        .select-btn.selected { background: #d4af37; color: black; border-color: white; transform: scale(1.1); z-index: 1;} 
+        .select-btn.taken { background: #6b1d1d; border-color: #c62828; color: #888; text-decoration: line-through; pointer-events: none;}
+
+        /* 🟢 3. JALA (FIXED BOTTOM NAV) */
+        .bottom-nav { 
+            flex-shrink: 0; /* Akka hin xiqqaanne */
+            display: flex; justify-content: space-around; background: #0b2215; border-top: 2px solid #d4af37; padding: 8px 0; z-index: 1000; font-size: 11px; color: #aaa; 
+        }
+        .bottom-nav div { display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; }
+        .bottom-nav .active { color: #d4af37; }
+
+        /* Game Area (Yeroo Taphaan Jalqabu) */
         .game-area { display: flex; gap: 5px; }
-        .grid-container { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; background: #152018; padding: 5px; border: 1px solid #333; border-radius: 5px;}
-        .grid-cell { background: #23352a; padding: 8px 0; font-size: 11px; color: #888; border-radius: 3px;}
-        .grid-cell.called { background: var(--green); color: white; font-weight: bold;}
-        .grid-cell.last-called { background: var(--gold); color: black; font-weight: bold; border: 2px solid white;}
+        .number-grid { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; background: #133d25; padding: 5px; border-radius: 5px;}
+        .num-cell { background: #1a4a2e; padding: 8px 0; font-size: 11px; color: #888; border-radius: 3px; transition: 0.3s; text-align: center;}
+        .num-cell.called { background: #2e7d32; color: white; font-weight: bold;}
+        .num-cell.last-called { background: #d4af37; color: black; border: 2px solid white;}
         
-        .right-panel { flex: 0.8; display: flex; flex-direction: column; gap: 5px;}
-        .last-num-box { background: #152018; border: 1px solid var(--gold); border-radius: 5px; padding: 10px;}
-        .last-num-box h3 { margin: 0; font-size: 12px; color: #aaa;}
-        .last-num-box .big-num { font-size: 35px; color: var(--gold); font-weight: bold; margin-top: 5px;}
-        
-        /* Main Card */
-        .card-selection { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-top: 15px;}
-        .select-btn { background: #23352a; border: 1px solid #4caf50; color: white; padding: 15px 0; border-radius: 5px; font-weight: bold;}
-        .select-btn.taken { background: #5a1a1a; border-color: var(--red); color: #888; text-decoration: line-through;}
-        
-        /* Bingo Card 5x5 */
-        .my-bingo-card { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; max-width: 300px; margin: 10px auto; background: #152018; padding: 10px; border-radius: 10px; border: 2px solid var(--gold);}
-        .bingo-cell { background: var(--panel); padding: 12px 0; border-radius: 5px; font-size: 16px; font-weight: bold; border: 1px solid #444;}
-        .bingo-cell.marked { background: var(--green); color: white;}
-        .bingo-cell.free { background: #4caf50; color: black;}
-        
+        .last-num-panel { flex: 0.5; background: #133d25; border: 1px solid #d4af37; border-radius: 5px; display: flex; flex-direction: column; justify-content: center;}
+        .last-num-panel h4 { margin: 0; font-size: 12px; color: #aaa;}
+        .last-num-panel .big-num { font-size: 30px; color: #d4af37; font-weight: bold;}
+
+        .my-cards-container { display: flex; overflow-x: auto; gap: 10px; padding: 10px 0; scroll-snap-type: x mandatory; }
+        .bingo-card { min-width: 280px; scroll-snap-align: center; background: #133d25; padding: 10px; border-radius: 10px; border: 2px solid #d4af37;}
+        .bingo-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 4px;}
+        .bingo-cell { background: #1a4a2e; padding: 10px 0; border-radius: 5px; font-size: 14px; font-weight: bold; border: 1px solid #2e7d32; text-align: center;}
+        .bingo-cell.marked { background: #2e7d32; color: white;}
+        .bingo-cell.free { background: #d4af37; color: black;}
+
         .hidden { display: none !important; }
-        button.action-btn { background: var(--gold); color: black; padding: 12px; border: none; border-radius: 20px; font-weight: bold; font-size: 16px; width: 80%; margin-top: 15px;}
+        
+        /* Button Jalqabi (Gubbaa Bottom Nav) */
+        .start-btn { position: fixed; bottom: 70px; left: 10%; width: 80%; background: #d4af37; color: black; padding: 12px; border: none; border-radius: 25px; font-weight: bold; font-size: 18px; z-index: 999; box-shadow: 0 4px 6px rgba(0,0,0,0.5);}
+        
+        /* Button Bingo (Gubbaa Bottom Nav) */
+        .bingo-btn { position: fixed; bottom: 70px; left: 10%; width: 80%; background: #c62828; color: white; padding: 15px; border: none; border-radius: 25px; font-weight: bold; font-size: 20px; z-index: 999; box-shadow: 0 4px 6px rgba(0,0,0,0.5); animation: pulse 2s infinite;}
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
     </style>
 </head>
 <body>
 
-    <!-- TOP BAR -->
-    <div class="top-bar">
-        <div>ROOM<span>10</span></div>
-        <div>STATUS<span id="game-status">waiting</span></div>
-        <div>PLAYERS<span id="player-count">1</span></div>
-        <div>DERASH<span id="prize-pool">10</span></div>
-        <div>CALLED<span id="called-count">0/75</span></div>
+    <!-- 🟢 GUBBAA (FIXED) -->
+    <div id="top-section">
+        <div class="top-stats">
+            <div class="stat-box"><h4>STARTS IN</h4><div class="value" style="color: #fff;">0:38</div></div>
+            <div class="stat-box"><h4>BALANCE</h4><div class="value">15 ETB</div></div>
+        </div>
+        <div class="top-stats" style="margin-top: 5px;">
+            <div class="stat-box"><h4>CARD</h4><div class="value">10 ETB</div></div>
+            <div class="stat-box"><h4>DERASH</h4><div class="value" id="prize-pool">24 ETB</div></div>
+            <div class="stat-box"><h4>PLAYERS</h4><div class="value" id="player-count">3</div></div>
+        </div>
+        <button class="deposit-btn">+ Deposit</button>
     </div>
 
-    <!-- SCREEN 1: CARD SELECTION -->
-    <div id="screen-selection">
-        <h2 style="color: var(--gold); font-size: 18px;">Select Card (1-130)</h2>
-        <p>Derash: <b id="derash-val" style="color: var(--green);">10 ETB</b> | Card Price: <b>10 ETB</b></p>
-        <button class="action-btn" onclick="startGame()">▶️ Jalqabi (Start Game)</button>
-        
-        <div class="card-selection" id="card-grid"></div>
-    </div>
+    <!-- 🟢 GIDDUU (SCROLLABLE) -->
+    <div id="main-content">
+        <!-- SCREEN 1: KAARDII FILACHUU -->
+        <div id="screen-selection">
+            <div class="random-container">
+                <button class="random-btn">🎲 Random</button>
+            </div>
+            <div class="card-grid" id="card-grid"></div>
+            <button class="start-btn" onclick="startGame()">▶️ Jalqabi (Start)</button>
+        </div>
 
-    <!-- SCREEN 2: GAME ROOM -->
-    <div id="screen-game" class="hidden">
-        <div class="game-area">
-            <div class="grid-container" id="number-grid"></div>
-            <div class="right-panel">
-                <div class="last-num-box">
-                    <h3>Last Number</h3>
+        <!-- SCREEN 2: TAPHA (GAME ROOM) -->
+        <div id="screen-game" class="hidden">
+            <div class="game-area">
+                <div class="number-grid" id="number-grid"></div>
+                <div class="last-num-panel">
+                    <h4>Last Number</h4>
                     <div class="big-num" id="last-num">-</div>
                 </div>
             </div>
+            <div class="my-cards-container" id="my-cards-container"></div>
+            <button class="bingo-btn" onclick="callBingo()">🔥 BINGO!</button>
         </div>
+    </div>
 
-        <div class="my-bingo-card" id="my-bingo-card"></div>
-        
-        <button class="action-btn" style="background: var(--red); color: white;" onclick="callBingo()">🔥 BINGO!</button>
+    <!-- 🟢 JALA (FIXED) -->
+    <div class="bottom-nav">
+        <div class="active">🎯<br>Game</div>
+        <div>💰<br>Deposit</div>
+        <div>📜<br>History</div>
+        <div>🎁<br>Share</div>
+        <div>☰<br>Others</div>
     </div>
 
     <script>
@@ -83,88 +144,120 @@
         tg.expand(); 
         const socket = io();
         
-        let myCard = [];
+        let myCards = []; 
         let calledNumbersList = [];
+        let selectedCardIds = []; 
 
-        // 1. Card Grid (1-130)
+        // Kaardii 1-500 Uumuu
         const cardGrid = document.getElementById('card-grid');
-        for(let i=1; i<=130; i++) {
+        for(let i=1; i<=500; i++) {
             let btn = document.createElement('div');
             btn.className = 'select-btn';
             btn.innerText = i;
+            btn.id = `card-btn-${i}`;
             if(i === 27 || i === 46) { btn.classList.add('taken'); } 
+            else {
+                btn.onclick = () => {
+                    if(selectedCardIds.includes(i)) {
+                        selectedCardIds = selectedCardIds.filter(id => id !== i);
+                        btn.classList.remove('selected');
+                    } else {
+                        selectedCardIds.push(i);
+                        btn.classList.add('selected');
+                    }
+                };
+            }
             cardGrid.appendChild(btn);
         }
 
-        // 2. 1-75 Grid
+        // Gridii 1-75 Uumuu
         const numGrid = document.getElementById('number-grid');
         for(let i=1; i<=75; i++) {
             let cell = document.createElement('div');
-            cell.className = 'grid-cell';
+            cell.className = 'num-cell';
             cell.id = `grid-${i}`;
             cell.innerText = i;
             numGrid.appendChild(cell);
         }
 
-        // 3. Room Stats
         socket.on('room_stats', (stats) => {
             document.getElementById('player-count').innerText = stats.players;
-            document.getElementById('prize-pool').innerText = stats.prize;
-            document.getElementById('derash-val').innerText = stats.prize + " ETB";
+            document.getElementById('prize-pool').innerText = stats.prize + " ETB";
         });
 
-        // 4. Kaardii Koo
-        socket.on('your_card', (card) => {
-            myCard = card;
-            const cardDiv = document.getElementById('my-bingo-card');
-            cardDiv.innerHTML = '';
-            for (let r = 0; r < 5; r++) {
-                for (let c = 0; c < 5; c++) {
-                    const cell = document.createElement('div');
-                    cell.className = 'bingo-cell';
-                    const val = myCard[r][c];
-                    if (val === 'FREE') {
-                        cell.classList.add('free');
-                        cell.innerText = 'FREE';
-                    } else {
-                        cell.innerText = val;
-                        cell.id = `cell-${val}`; 
+        socket.on('your_cards', (cards) => {
+            myCards = cards;
+            const container = document.getElementById('my-cards-container');
+            container.innerHTML = '';
+            myCards.forEach((card, index) => {
+                const cardDiv = document.createElement('div');
+                cardDiv.className = 'bingo-card';
+                for (let r = 0; r < 5; r++) {
+                    const rowDiv = document.createElement('div');
+                    rowDiv.className = 'bingo-row';
+                    for (let c = 0; c < 5; c++) {
+                        const cell = document.createElement('div');
+                        cell.className = 'bingo-cell';
+                        const val = card[r][c];
+                        if (val === 'FREE') { cell.classList.add('free'); cell.innerText = 'FREE'; } 
+                        else { cell.innerText = val; cell.id = `card-${index}-cell-${val}`; }
+                        rowDiv.appendChild(cell);
                     }
-                    cardDiv.appendChild(cell);
+                    cardDiv.appendChild(rowDiv);
                 }
-            }
+                container.appendChild(cardDiv);
+            });
         });
 
-        // 5. Yeroo lakkoofsi dhufu
         socket.on('new_number', (num) => {
             calledNumbersList.push(num);
             document.getElementById('last-num').innerText = num;
-            document.getElementById('called-count').innerText = `${calledNumbersList.length}/75`;
             
+            // Sagalee
+            if ('speechSynthesis' in window) {
+                let letter = num <= 15 ? "B" : num <= 30 ? "I" : num <= 45 ? "N" : num <= 60 ? "G" : "O";
+                const utterance = new SpeechSynthesisUtterance(`${letter} - ${num}`);
+                utterance.rate = 0.9;
+                window.speechSynthesis.speak(utterance);
+            }
+
             const gridCell = document.getElementById(`grid-${num}`);
             if(gridCell) { 
                 gridCell.classList.add('called'); 
                 document.querySelectorAll('.last-called').forEach(el => el.classList.remove('last-called'));
                 gridCell.classList.add('last-called');
             }
-            
-            const cell = document.getElementById(`cell-${num}`);
-            if (cell) cell.classList.add('marked');
+            myCards.forEach((_, index) => {
+                const cell = document.getElementById(`card-${index}-cell-${num}`);
+                if (cell) cell.classList.add('marked');
+            });
         });
 
-        // 6. Jalqabuu
         function startGame() {
+            if (selectedCardIds.length === 0) return alert("Maaloo kaardii filadhu!");
             document.getElementById('screen-selection').classList.add('hidden');
             document.getElementById('screen-game').classList.remove('hidden');
-            document.getElementById('game-status').innerText = 'playing';
-            socket.emit('start_game');
+            // Top section dhoksina yeroo taphaa (akka bakkaan hin qabanne)
+            document.getElementById('top-section').style.display = 'none'; 
+            socket.emit('start_game', { cardIds: selectedCardIds });
         }
 
         function callBingo() {
-    const userName = tg.initDataUnsafe?.user?.first_name || "Player";
-    const userId = tg.initDataUnsafe?.user?.id; // ID fayyadamaa
-    socket.emit('claim_bingo', { card: myCard, name: userName, userId: userId });
+            const userName = tg.initDataUnsafe?.user?.first_name || "Player";
+            const userId = tg.initDataUnsafe?.user?.id; 
+            socket.emit('claim_bingo', { cards: myCards, name: userName, userId: userId });
         }
+
+        socket.on('winner_announced', (data) => {
+            alert(`🎉 BINGO! ${data.name} won ${data.prize} ETB! 🎉`);
+            document.getElementById('top-section').style.display = 'block';
+            document.getElementById('screen-game').classList.add('hidden');
+            document.getElementById('screen-selection').classList.remove('hidden');
+        });
+
+        socket.on('bingo_invalid', () => {
+            alert("❌ Amma Bingo miti! / Not a Bingo yet!");
+        });
     </script>
 </body>
 </html>
