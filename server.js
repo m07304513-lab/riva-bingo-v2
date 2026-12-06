@@ -5,8 +5,6 @@ const { Telegraf, Markup } = require('telegraf');
 const https = require('https');
 const dns = require('dns');
 const mongoose = require('mongoose');
-const { spawn } = require('child_process');
-const ffmpegPath = require('ffmpeg-static'); // FFmpeg for voice pitch
 
 dns.setDefaultResultOrder('ipv4first');
 
@@ -20,7 +18,7 @@ const bot = new Telegraf(process.env.BOT_TOKEN, {
 
 const WEB_APP_URL = process.env.WEB_APP_URL || 'https://example.com';
 
-// 🟢 TTS PROXY FI PITCH SHIFT (Sagalee Dhiiraa)
+// 🟢 TTS PROXY (Sagalee Google - Dubartii)
 app.get('/api/tts', (req, res) => {
     const text = req.query.text;
     if (!text) return res.status(400).send('No text provided');
@@ -30,18 +28,7 @@ app.get('/api/tts', (req, res) => {
     https.get(url, (response) => {
         if (response.statusCode === 200) {
             res.set('Content-Type', 'audio/mpeg');
-            
-            // 🟢 FFmpeg: Pitch Shift (Sagalee gadi buusuu)
-            const ffmpeg = spawn(ffmpegPath, [
-                '-i', 'pipe:0',
-                '-af', 'asetrate=44100*0.85,aresample=44100,atempo=1.176', // Pitch shift + speed correction
-                '-f', 'mp3',
-                'pipe:1'
-            ]);
-            
-            response.pipe(ffmpeg.stdin);
-            ffmpeg.stdout.pipe(res);
-            ffmpeg.on('error', (err) => console.error('FFmpeg error:', err));
+            response.pipe(res);
         } else {
             res.status(response.statusCode).send('Error fetching audio');
         }
@@ -58,7 +45,7 @@ const UserSchema = new mongoose.Schema({
     firstName: String,
     phone: String,
     mainBalance: { type: Number, default: 0 },
-    playBalance: { type: Number, default: 15 } // 15 ETB bonus
+    playBalance: { type: Number, default: 15 }
 });
 const User = mongoose.model('User', UserSchema);
 
@@ -129,6 +116,13 @@ function generateBingoCard() {
     let formattedCard = [];
     for(let r=0; r<5; r++) formattedCard.push([card[0][r], card[1][r], card[2][r], card[3][r], card[4][r]]);
     return formattedCard;
+}
+
+// 🟢 Derash sirreeffama: Kaardii filatame irratti hundaa'a
+function updateRoomStats() {
+    const totalCards = roomState.globalSelectedCards.length;
+    const prize = Math.floor(totalCards * 10 * 0.85);
+    io.emit('room_stats', { players: roomState.players, prize: prize });
 }
 
 function checkTimer() {
@@ -204,6 +198,7 @@ function startGameRound() {
             io.emit('status_update', 'waiting');
             roomState.globalSelectedCards = []; 
             io.emit('update_global_cards', roomState.globalSelectedCards);
+            updateRoomStats();
             checkTimer();
             return;
         }
@@ -212,14 +207,13 @@ function startGameRound() {
         roomState.calledNumbers.push(num); 
         io.emit('new_number', num);
 
-        // 🟢 AUTO-BINGO CHECK (Server-side)
+        // 🟢 AUTO-BINGO CHECK
         for (const [socketId, socket] of io.sockets.sockets) {
             if (socket.myCards) {
                 for (let card of socket.myCards) {
                     if (checkWin(card, roomState.calledNumbers)) {
-                        // Winner Found!
-                        const totalPool = roomState.players * 10; 
-                        const prize = Math.floor(totalPool * 0.85); 
+                        const totalCards = roomState.globalSelectedCards.length;
+                        const prize = Math.floor(totalCards * 10 * 0.85); 
                         
                         if(socket.userId) {
                             const user = await User.findOne({ telegramId: socket.userId });
@@ -237,14 +231,14 @@ function startGameRound() {
                         gameInterval = null;
                         roomState.isGameRunning = false;
 
-                        // Reset after 5s
                         setTimeout(() => {
                             io.emit('status_update', 'waiting');
                             roomState.globalSelectedCards = []; 
                             io.emit('update_global_cards', roomState.globalSelectedCards);
+                            updateRoomStats();
                             checkTimer();
                         }, 5000);
-                        return; // Exit loop
+                        return; 
                     }
                 }
             }
@@ -254,7 +248,7 @@ function startGameRound() {
 
 io.on('connection', (socket) => {
     roomState.players++;
-    io.emit('room_stats', { players: roomState.players, prize: Math.floor(roomState.players * 10 * 0.85) });
+    updateRoomStats();
     io.emit('update_global_cards', roomState.globalSelectedCards);
     
     if (roomState.isGameRunning) {
@@ -283,13 +277,13 @@ io.on('connection', (socket) => {
                     socket.emit('balance_update', user.playBalance);
                 }
             }
-            
+            updateRoomStats();
             checkTimer();
         }
         if (allSelected && allSelected.length > 0) {
             let userCards = [];
             for(let i=0; i<allSelected.length; i++) userCards.push(generateBingoCard());
-            socket.myCards = userCards; // Save cards to socket for Auto-Bingo
+            socket.myCards = userCards; 
             socket.emit('your_cards', { cards: userCards, cardIds: allSelected });
         }
     });
@@ -308,7 +302,7 @@ io.on('connection', (socket) => {
                 socket.emit('balance_update', user.playBalance);
             }
         }
-
+        updateRoomStats();
         checkTimer();
         
         if (allSelected && allSelected.length > 0) {
@@ -324,7 +318,7 @@ io.on('connection', (socket) => {
 
     socket.on('disconnect', () => {
         roomState.players--;
-        io.emit('room_stats', { players: roomState.players, prize: Math.floor(roomState.players * 10 * 0.85) });
+        updateRoomStats();
         checkTimer();
     });
 });
