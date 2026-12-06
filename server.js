@@ -5,6 +5,8 @@ const { Telegraf, Markup } = require('telegraf');
 const https = require('https');
 const dns = require('dns');
 const mongoose = require('mongoose');
+const { spawn } = require('child_process');
+const ffmpegPath = require('ffmpeg-static'); // FFmpeg for voice pitch
 
 dns.setDefaultResultOrder('ipv4first');
 
@@ -18,7 +20,7 @@ const bot = new Telegraf(process.env.BOT_TOKEN, {
 
 const WEB_APP_URL = process.env.WEB_APP_URL || 'https://example.com';
 
-// 🟢 TTS PROXY (Sagalee Google irraa fidanii nuuf kenna)
+// 🟢 TTS PROXY FI PITCH SHIFT (Sagalee Dhiiraa)
 app.get('/api/tts', (req, res) => {
     const text = req.query.text;
     if (!text) return res.status(400).send('No text provided');
@@ -28,13 +30,22 @@ app.get('/api/tts', (req, res) => {
     https.get(url, (response) => {
         if (response.statusCode === 200) {
             res.set('Content-Type', 'audio/mpeg');
-            response.pipe(res);
+            
+            // 🟢 FFmpeg: Pitch Shift (Sagalee gadi buusuu)
+            const ffmpeg = spawn(ffmpegPath, [
+                '-i', 'pipe:0',
+                '-af', 'asetrate=44100*0.85,aresample=44100,atempo=1.176', // Pitch shift + speed correction
+                '-f', 'mp3',
+                'pipe:1'
+            ]);
+            
+            response.pipe(ffmpeg.stdin);
+            ffmpeg.stdout.pipe(res);
+            ffmpeg.on('error', (err) => console.error('FFmpeg error:', err));
         } else {
             res.status(response.statusCode).send('Error fetching audio');
         }
-    }).on('error', (err) => {
-        res.status(500).send(err.message);
-    });
+    }).on('error', (err) => res.status(500).send(err.message));
 });
 
 // 🟢 DATABASE
@@ -47,7 +58,7 @@ const UserSchema = new mongoose.Schema({
     firstName: String,
     phone: String,
     mainBalance: { type: Number, default: 0 },
-    playBalance: { type: Number, default: 15 }
+    playBalance: { type: Number, default: 15 } // 15 ETB bonus
 });
 const User = mongoose.model('User', UserSchema);
 
@@ -143,12 +154,49 @@ function checkTimer() {
     }
 }
 
+function checkWin(card, called) {
+    // 1. Rows
+    for (let r = 0; r < 5; r++) {
+        if (card[r].every(num => num === 'FREE' || called.includes(num))) return true;
+    }
+    // 2. Columns
+    for (let col = 0; col < 5; col++) {
+        let colWin = true;
+        for (let r = 0; r < 5; r++) {
+            if (card[r][col] !== 'FREE' && !called.includes(card[r][col])) { colWin = false; break; }
+        }
+        if (colWin) return true;
+    }
+    // 3. Diagonals
+    let diag1 = true, diag2 = true;
+    for (let i = 0; i < 5; i++) {
+        if (card[i][i] !== 'FREE' && !called.includes(card[i][i])) diag1 = false;
+        if (card[i][4 - i] !== 'FREE' && !called.includes(card[i][4 - i])) diag2 = false;
+    }
+    if (diag1 || diag2) return true;
+
+    // 4. Four Corners
+    const corners = [card[0][0], card[0][4], card[4][0], card[4][4]];
+    if (corners.every(num => num === 'FREE' || called.includes(num))) return true;
+
+    // 5. T Corners
+    const tCoords = [[0,0],[0,1],[0,2],[0,3],[0,4], [1,0],[2,0], [1,4],[2,4]];
+    let tWin = true;
+    for (let coord of tCoords) {
+        let val = card[coord[0]][coord[1]];
+        if (val !== 'FREE' && !called.includes(val)) { tWin = false; break; }
+    }
+    if (tWin) return true;
+
+    return false;
+}
+
 function startGameRound() {
     roomState.isGameRunning = true;
     roomState.calledNumbers = [];
     io.emit('status_update', 'playing');
     
-    gameInterval = setInterval(() => {
+    gameInterval = setInterval(async () => {
         if (roomState.calledNumbers.length >= 75) {
             clearInterval(gameInterval); 
             gameInterval = null; 
@@ -163,6 +211,44 @@ function startGameRound() {
         do { num = Math.floor(Math.random() * 75) + 1; } while (roomState.calledNumbers.includes(num));
         roomState.calledNumbers.push(num); 
         io.emit('new_number', num);
+
+        // 🟢 AUTO-BINGO CHECK (Server-side)
+        for (const [socketId, socket] of io.sockets.sockets) {
+            if (socket.myCards) {
+                for (let card of socket.myCards) {
+                    if (checkWin(card, roomState.calledNumbers)) {
+                        // Winner Found!
+                        const totalPool = roomState.players * 10; 
+                        const prize = Math.floor(totalPool * 0.85); 
+                        
+                        if(socket.userId) {
+                            const user = await User.findOne({ telegramId: socket.userId });
+                            if(user) { user.playBalance += prize; await user.save(); }
+                        }
+
+                        io.emit('winner_announced', { 
+                            name: socket.userName || 'Player', 
+                            prize: prize, 
+                            winningCard: card, 
+                            winningNumber: num 
+                        });
+                        
+                        clearInterval(gameInterval); 
+                        gameInterval = null;
+                        roomState.isGameRunning = false;
+
+                        // Reset after 5s
+                        setTimeout(() => {
+                            io.emit('status_update', 'waiting');
+                            roomState.globalSelectedCards = []; 
+                            io.emit('update_global_cards', roomState.globalSelectedCards);
+                            checkTimer();
+                        }, 5000);
+                        return; // Exit loop
+                    }
+                }
+            }
+        }
     }, 3000); 
 }
 
@@ -179,99 +265,60 @@ io.on('connection', (socket) => {
 
     checkTimer();
 
-    socket.on('card_selected', (data) => {
-        const { cardId, allSelected } = data;
+    socket.on('card_selected', async (data) => {
+        const { cardId, allSelected, userId, userName } = data;
+        socket.userId = userId;
+        socket.userName = userName;
+
         if (!roomState.globalSelectedCards.includes(cardId)) {
             roomState.globalSelectedCards.push(cardId);
             io.emit('update_global_cards', roomState.globalSelectedCards);
+            
+            // Deduct 10 ETB
+            if(userId) {
+                const user = await User.findOne({ telegramId: userId });
+                if(user && user.playBalance >= 10) {
+                    user.playBalance -= 10;
+                    await user.save();
+                    socket.emit('balance_update', user.playBalance);
+                }
+            }
+            
             checkTimer();
         }
         if (allSelected && allSelected.length > 0) {
             let userCards = [];
             for(let i=0; i<allSelected.length; i++) userCards.push(generateBingoCard());
+            socket.myCards = userCards; // Save cards to socket for Auto-Bingo
             socket.emit('your_cards', { cards: userCards, cardIds: allSelected });
         }
     });
 
-    socket.on('card_deselected', (data) => {
-        const { cardId, allSelected } = data;
+    socket.on('card_deselected', async (data) => {
+        const { cardId, allSelected, userId } = data;
         roomState.globalSelectedCards = roomState.globalSelectedCards.filter(id => id !== cardId);
         io.emit('update_global_cards', roomState.globalSelectedCards);
+        
+        // Refund 10 ETB
+        if(userId) {
+            const user = await User.findOne({ telegramId: userId });
+            if(user) {
+                user.playBalance += 10;
+                await user.save();
+                socket.emit('balance_update', user.playBalance);
+            }
+        }
+
         checkTimer();
         
         if (allSelected && allSelected.length > 0) {
             let userCards = [];
             for(let i=0; i<allSelected.length; i++) userCards.push(generateBingoCard());
+            socket.myCards = userCards;
             socket.emit('your_cards', { cards: userCards, cardIds: allSelected });
         } else {
+            socket.myCards = [];
             socket.emit('clear_cards');
-        }
-    });
-
-    socket.on('claim_bingo', async (data) => {
-        const { cards, name, userId } = data; 
-        let isWinner = false;
-        let winningCard = null;
-        let winningNumber = roomState.calledNumbers[roomState.calledNumbers.length - 1];
-
-        for (let c = 0; c < cards.length; c++) {
-            let card = cards[c];
-            
-            // 1. Rows (Horizontal)
-            for (let r = 0; r < 5; r++) {
-                if (card[r].every(num => num === 'FREE' || roomState.calledNumbers.includes(num))) { isWinner = true; winningCard = card; break; }
-            }
-            // 2. Columns (Vertical)
-            if (!isWinner) {
-                for (let col = 0; col < 5; col++) {
-                    let colWin = true;
-                    for (let r = 0; r < 5; r++) {
-                        if (card[r][col] !== 'FREE' && !roomState.calledNumbers.includes(card[r][col])) { colWin = false; break; }
-                    }
-                    if (colWin) { isWinner = true; winningCard = card; break; }
-                }
-            }
-            // 3. Diagonals
-            if (!isWinner) {
-                let diag1 = true, diag2 = true;
-                for (let i = 0; i < 5; i++) {
-                    if (card[i][i] !== 'FREE' && !roomState.calledNumbers.includes(card[i][i])) diag1 = false;
-                    if (card[i][4 - i] !== 'FREE' && !roomState.calledNumbers.includes(card[i][4 - i])) diag2 = false;
-                }
-                if (diag1 || diag2) { isWinner = true; winningCard = card; }
-            }
-            // 4. Four Corners
-            if (!isWinner) {
-                const corners = [card[0][0], card[0][4], card[4][0], card[4][4]];
-                if (corners.every(num => num === 'FREE' || roomState.calledNumbers.includes(num))) { isWinner = true; winningCard = card; }
-            }
-            // 5. T Corners
-            if (!isWinner) {
-                const tCoords = [[0,0],[0,1],[0,2],[0,3],[0,4], [1,0],[2,0], [1,4],[2,4]];
-                let tWin = true;
-                for (let coord of tCoords) {
-                    let val = card[coord[0]][coord[1]];
-                    if (val !== 'FREE' && !roomState.calledNumbers.includes(val)) { tWin = false; break; }
-                }
-                if (tWin) { isWinner = true; winningCard = card; }
-            }
-
-            if(isWinner) break;
-        }
-
-        if (isWinner) {
-            const totalPool = roomState.players * 10; 
-            const prize = Math.floor(totalPool * 0.85); // 85% moo'aaf
-            
-            if(userId) {
-                const user = await User.findOne({ telegramId: userId });
-                if(user) { user.playBalance += prize; await user.save(); }
-            }
-            io.emit('winner_announced', { name: name, prize: prize, winningCard: winningCard, winningNumber: winningNumber });
-            clearInterval(gameInterval); gameInterval = null;
-            roomState.isGameRunning = false;
-        } else {
-            socket.emit('bingo_invalid'); 
         }
     });
 
