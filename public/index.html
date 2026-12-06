@@ -17,6 +17,7 @@
         body { 
             background-color: var(--bg-dark); color: var(--text-main); font-family: 'Segoe UI', sans-serif; 
             margin: 0; padding: 0; height: 100vh; display: flex; flex-direction: column; overflow: hidden; 
+            background-image: radial-gradient(circle at 15% 50%, rgba(0, 229, 255, 0.05), transparent 25%), radial-gradient(circle at 85% 30%, rgba(213, 0, 249, 0.05), transparent 25%);
         }
         
         /* 🟢 WELCOME SCREEN */
@@ -26,7 +27,7 @@
             align-items: center; justify-content: center; padding: 20px; text-align: center;
         }
         .welcome-title { color: var(--color-B); font-size: 32px; font-family: 'Orbitron'; margin-bottom: 10px; text-shadow: 0 0 10px var(--color-B);}
-        .welcome-rules { background: var(--panel-bg); border: 1px solid var(--glass-border); padding: 20px; border-radius: 12px; margin-bottom: 30px; text-align: left; font-size: 14px; line-height: 1.6;}
+        .welcome-rules { background: var(--panel-bg); border: 1px solid var(--glass-border); padding: 20px; border-radius: 12px; margin-bottom: 30px; text-align: left; font-size: 14px; line-height: 1.6; backdrop-filter: blur(10px);}
         .welcome-rules b { color: var(--color-I); }
         .start-welcome-btn { 
             background: linear-gradient(90deg, var(--color-G), var(--color-I)); color: white; border: none; 
@@ -92,10 +93,6 @@
         .bingo-cell.marked.col-O { background: var(--color-O); color: #000; }
         .bingo-cell.free { background: var(--color-B); color: #000; }
         
-        /* BINGO BUTTON (Gadi) */
-        .bingo-btn-container { position: absolute; bottom: 60px; left: 50%; transform: translateX(-50%); width: 90%; z-index: 500; display: flex; justify-content: center;}
-        .bingo-btn { background: var(--color-O); color: white; border: none; padding: 15px 40px; border-radius: 30px; font-weight: bold; font-size: 20px; font-family: 'Orbitron'; box-shadow: 0 4px 15px rgba(255, 23, 68, 0.5); animation: pulse 2s infinite; width: 100%;}
-        
         /* 🟢 LATE JOINER DASHED BOX */
         .late-joiner-box { 
             width: 100%; height: 100%; border: 2px dashed var(--color-B); border-radius: 12px; 
@@ -152,7 +149,7 @@
     <div class="selection-top-container hidden" id="selection-top">
         <div class="selection-top-row">
             <div class="selection-box large"><h4>STARTS IN</h4><div class="value" id="timer-val">40</div></div>
-            <div class="selection-box large"><h4>BALANCE</h4><div class="value gold">15 ETB</div></div>
+            <div class="selection-box large"><h4>BALANCE</h4><div class="value gold" id="balance-val">15 ETB</div></div>
         </div>
         <div class="selection-top-row">
             <div class="selection-box"><h4>CARD</h4><div class="value">10 ETB</div></div>
@@ -209,9 +206,13 @@
         </div>
     </div>
     
-    <!-- BINGO BUTTON -->
-    <div class="bingo-btn-container hidden" id="bingo-btn-container">
-        <button class="bingo-btn" onclick="callBingo()">🔥 BINGO!</button>
+    <!-- WINNER OVERLAY -->
+    <div id="winner-overlay" class="hidden">
+        <h1 class="winner-title">BINGO! 🏆</h1>
+        <div style="font-size: 14px; color: var(--text-muted); margin: 10px 0;">Winning number <b id="win-num" style="color: var(--color-B);"></b> · <span id="win-prize"></span> ETB</div>
+        <div style="font-size: 18px; font-weight: bold; margin-bottom: 15px; color: var(--color-I);"><span id="win-name"></span></div>
+        <div class="winning-card-display" id="winning-card-display"></div>
+        <div class="countdown">Next round in <span id="countdown">5</span>s</div>
     </div>
 
     <!-- BOTTOM NAV -->
@@ -235,8 +236,11 @@
         let globalSelectedCards = []; 
         let isLateJoiner = false;
         let isVoiceOn = true; 
+        let myBalance = 15;
 
         const ttsAudio = document.getElementById('tts-audio');
+        const userId = tg.initDataUnsafe?.user?.id || "123";
+        const userName = tg.initDataUnsafe?.user?.first_name || "Player";
 
         // 🟢 WELCOME SCREEN (Unlock Audio)
         function startWelcome() {
@@ -245,11 +249,9 @@
             document.getElementById('screen-selection').classList.remove('hidden');
             document.getElementById('bottom-nav').classList.remove('hidden');
             
-            // Unlock audio context using a tiny silent base64 audio
+            // Unlock audio context
             ttsAudio.src = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
-            ttsAudio.play().then(() => {
-                console.log("Audio unlocked successfully");
-            }).catch(e => console.log("Audio unlock error:", e));
+            ttsAudio.play().then(() => console.log("Audio unlocked")).catch(e => console.log(e));
         }
 
         // Voice Toggle Logic
@@ -273,14 +275,18 @@
             btn.className = 'select-btn'; btn.innerText = i; btn.id = `card-btn-${i}`;
             
             btn.onclick = () => {
+                if (myBalance < 10 && !selectedCardIds.includes(i)) {
+                    return alert("Balance hin gaha! / Not enough balance!");
+                }
+
                 if(selectedCardIds.includes(i)) {
                     selectedCardIds = selectedCardIds.filter(id => id !== i);
                     btn.classList.remove('selected');
-                    socket.emit('card_deselected', { cardId: i, allSelected: selectedCardIds });
+                    socket.emit('card_deselected', { cardId: i, allSelected: selectedCardIds, userId: userId });
                 } else {
                     selectedCardIds.push(i);
                     btn.classList.add('selected');
-                    socket.emit('card_selected', { cardId: i, allSelected: selectedCardIds });
+                    socket.emit('card_selected', { cardId: i, allSelected: selectedCardIds, userId: userId, userName: userName });
                 }
             };
             cardGrid.appendChild(btn);
@@ -294,12 +300,17 @@
             numGrid.appendChild(cell);
         }
 
-        // 3. Stats fi Timer
+        // 3. Stats fi Balance
         socket.on('room_stats', (stats) => {
             document.getElementById('player-count').innerText = stats.players;
             document.getElementById('game-player-count').innerText = stats.players;
             document.getElementById('derash-val').innerText = `${stats.prize} ETB`;
             document.getElementById('game-prize-pool').innerText = stats.prize;
+        });
+
+        socket.on('balance_update', (newBalance) => {
+            myBalance = newBalance;
+            document.getElementById('balance-val').innerText = `${myBalance} ETB`;
         });
 
         socket.on('update_global_cards', (cards) => {
@@ -329,13 +340,11 @@
                 document.getElementById('screen-selection').classList.add('hidden');
                 document.getElementById('game-top').style.display = 'block';
                 document.getElementById('screen-game').classList.remove('hidden');
-                document.getElementById('bingo-btn-container').classList.remove('hidden');
             } else {
                 document.getElementById('selection-top').classList.remove('hidden');
                 document.getElementById('screen-selection').classList.remove('hidden');
                 document.getElementById('game-top').style.display = 'none';
                 document.getElementById('screen-game').classList.add('hidden');
-                document.getElementById('bingo-btn-container').classList.add('hidden');
                 
                 document.querySelectorAll('.select-btn').forEach(b => b.classList.remove('selected', 'taken'));
                 selectedCardIds = [];
@@ -413,7 +422,7 @@
             myCardIds = [];
         });
 
-        // 6. Lakkoofsa Dhufu (Auto-marking fi Amharic TTS)
+        // 6. Lakkoofsa Dhufu (Auto-marking fi TTS)
         socket.on('new_number', (num) => {
             calledNumbersList.push(num);
             document.getElementById('called-count').innerText = `${calledNumbersList.length}/75`;
@@ -431,7 +440,7 @@
             recentContainer.appendChild(ball);
             if (recentContainer.children.length > 5) recentContainer.removeChild(recentContainer.firstChild);
 
-            // 🟢 SAGALEE AFAAN AMAARIFFAA (Karaa Serverii/Proxy)
+            // 🟢 SAGALEE AFAAN AMAARIFFAA (Karaa Serverii/Proxy/Pitch Shift)
             if (isVoiceOn) {
                 const textToSpeak = `${colInfo.amLetter} ${num}`;
                 const ttsUrl = `/api/tts?text=${encodeURIComponent(textToSpeak)}`;
@@ -454,15 +463,7 @@
             }
         });
 
-        // 7. Bingo Tuquu
-        function callBingo() {
-            if(isLateJoiner) return;
-            const userName = tg.initDataUnsafe?.user?.first_name || "Player";
-            const userId = tg.initDataUnsafe?.user?.id; 
-            socket.emit('claim_bingo', { cards: myCards, name: userName, userId: userId });
-        }
-
-        // 8. Winner Overlay
+        // 7. Winner Overlay (Auto-Bingo)
         socket.on('winner_announced', (data) => {
             document.getElementById('winner-overlay').classList.remove('hidden');
             document.getElementById('win-num').innerText = data.winningNumber;
@@ -493,18 +494,17 @@
                 winCardDiv.appendChild(rowDiv);
             }
 
-            let count = 4;
+            let count = 5;
             const timer = setInterval(() => {
                 count--;
                 document.getElementById('countdown').innerText = count;
                 if(count <= 0) {
                     clearInterval(timer);
                     document.getElementById('winner-overlay').classList.add('hidden');
+                    // Server will reset UI via status_update
                 }
             }, 1000);
         });
-
-        socket.on('bingo_invalid', () => alert("❌ አሁን ቢንጎ አይደለም! / Not a Bingo yet!"));
     </script>
 </body>
 </html>
