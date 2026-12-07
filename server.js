@@ -17,12 +17,10 @@ const bot = new Telegraf(process.env.BOT_TOKEN, {
 });
 
 const WEB_APP_URL = process.env.WEB_APP_URL || 'https://example.com';
-
-// 🟢 ADMIN IDs (Render irratti Environment Variable godhii galchi)
 const FINANCE_ADMIN_ID = process.env.FINANCE_ADMIN_ID || "YOUR_FINANCE_ID";
 const SUPER_ADMIN_ID = process.env.SUPER_ADMIN_ID || "YOUR_SUPER_ID";
 
-// 🟢 TTS PROXY (Sagalee Google - Dubartii)
+// 🟢 TTS PROXY (Sagalee Google - Amharic)
 app.get('/api/tts', (req, res) => {
     const text = req.query.text;
     if (!text) return res.status(400).send('No text provided');
@@ -52,7 +50,6 @@ const TxSchema = new mongoose.Schema({
 });
 const Transaction = mongoose.model('Transaction', TxSchema);
 
-// 🟢 SETTINGS (Herrega Deposit jijjiiruuf)
 const SettingSchema = new mongoose.Schema({ key: String, value: String });
 const Setting = mongoose.model('Setting', SettingSchema);
 
@@ -89,7 +86,7 @@ bot.hears('🎮 Play', async (ctx) => {
         Markup.inlineKeyboard([[Markup.button.webApp('🎮 ካርድ / OPEN GAME', WEB_APP_URL)]]));
 });
 
-// 🟢 ADMIN COMMANDS (Bot)
+// 🟢 ADMIN COMMANDS
 bot.command('deposit', async (ctx) => {
     if (ctx.from.id.toString() !== FINANCE_ADMIN_ID) return;
     const args = ctx.message.text.split(' ');
@@ -106,36 +103,24 @@ bot.command('withdraw', async (ctx) => {
     if (user) { user.mainBalance -= parseInt(args[2]); await user.save(); ctx.reply(`✅ Removed ${args[2]} ETB from ${user.firstName}`); }
 });
 
-// 🟢 ADMIN 2 (SUPER ADMIN) - DEPOSIT ACCOUNT JIJJIIRAA
 bot.command('setdeposit', async (ctx) => {
     if (ctx.from.id.toString() !== SUPER_ADMIN_ID) return ctx.reply("⛔ Unauthorized!");
     const args = ctx.message.text.split(' ');
     if (args.length < 3) return ctx.reply("Usage: /setdeposit [Account_Number] [Account_Name]");
-    
-    const accNumber = args[1];
-    const accName = args.slice(2).join(' ');
-    
-    await Setting.findOneAndUpdate({ key: 'deposit_account' }, { value: accNumber }, { upsert: true });
-    await Setting.findOneAndUpdate({ key: 'deposit_name' }, { value: accName }, { upsert: true });
-    
-    ctx.reply(`✅ Deposit Account Updated!\nNumber: ${accNumber}\nName: ${accName}`);
+    await Setting.findOneAndUpdate({ key: 'deposit_account' }, { value: args[1] }, { upsert: true });
+    await Setting.findOneAndUpdate({ key: 'deposit_name' }, { value: args.slice(2).join(' ') }, { upsert: true });
+    ctx.reply(`✅ Deposit Account Updated!`);
 });
 
-// 🟢 ADMIN CALLBACKS (Approve/Reject)
 bot.action(/approve_(deposit|withdraw)_(\d+)_(\d+)/, async (ctx) => {
     if (ctx.from.id.toString() !== FINANCE_ADMIN_ID) return ctx.answerCbQuery("Unauthorized");
-    const type = ctx.match[1];
-    const userId = ctx.match[2];
-    const amount = parseInt(ctx.match[3]);
-
+    const type = ctx.match[1], userId = ctx.match[2], amount = parseInt(ctx.match[3]);
     let user = await User.findOne({ telegramId: userId });
     if(user) {
         if(type === 'deposit') user.mainBalance += amount;
         if(type === 'withdraw') user.mainBalance -= amount;
         await user.save();
-        
         await new Transaction({ userId, userName: user.firstName, type, amount, method: 'Admin', details: 'Approved via Bot' }).save();
-        
         bot.telegram.sendMessage(userId, "✅ Your request is approved");
         ctx.editMessageText(`✅ <b>APPROVED</b>\nUser: ${user.firstName}\nAmount: ${amount} ETB`, {parse_mode: 'HTML'});
     }
@@ -144,9 +129,8 @@ bot.action(/approve_(deposit|withdraw)_(\d+)_(\d+)/, async (ctx) => {
 
 bot.action(/reject_(deposit|withdraw)_(\d+)/, async (ctx) => {
     if (ctx.from.id.toString() !== FINANCE_ADMIN_ID) return ctx.answerCbQuery("Unauthorized");
-    const userId = ctx.match[2];
-    bot.telegram.sendMessage(userId, "❌ Your request is rejected");
-    ctx.editMessageText(`❌ <b>REJECTED</b>\nUser ID: ${userId}`, {parse_mode: 'HTML'});
+    bot.telegram.sendMessage(ctx.match[2], "❌ Your request is rejected");
+    ctx.editMessageText(`❌ <b>REJECTED</b>`, {parse_mode: 'HTML'});
     ctx.answerCbQuery();
 });
 
@@ -195,7 +179,6 @@ function checkTimer() {
     }
 }
 
-// 🟢 ALMOST BINGO CALC
 function getMissingCount(card, called) {
     let minMissing = 99;
     for (let r = 0; r < 5; r++) { let m = 0; for (let c = 0; c < 5; c++) if (card[r][c] !== 'FREE' && !called.includes(card[r][c])) m++; if (m < minMissing) minMissing = m; }
@@ -244,21 +227,15 @@ io.on('connection', (socket) => {
     if (roomState.isGameRunning) socket.emit('late_joiner'); else socket.emit('timer_update', roomState.timer);
     checkTimer();
 
-    // 🟢 AUTO UPDATE BALANCE
     socket.on('get_user_data', async (userId) => {
         const user = await User.findOne({ telegramId: userId });
-        if (user) {
-            socket.emit('user_data_update', { main: user.mainBalance, play: user.playBalance });
-        }
+        if (user) socket.emit('user_data_update', { main: user.mainBalance, play: user.playBalance });
     });
 
     socket.on('get_deposit_info', async () => {
         const acc = await Setting.findOne({ key: 'deposit_account' });
         const name = await Setting.findOne({ key: 'deposit_name' });
-        socket.emit('deposit_info', { 
-            account: acc ? acc.value : "0918195785", 
-            name: name ? name.value : "Hailemichael Zemene" 
-        });
+        socket.emit('deposit_info', { account: acc ? acc.value : "0918195785", name: name ? name.value : "Hailemichael Zemene" });
     });
 
     socket.on('card_selected', async (data) => {
