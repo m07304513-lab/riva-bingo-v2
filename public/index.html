@@ -21,6 +21,24 @@
             background-image: radial-gradient(circle at 15% 50%, rgba(0, 229, 255, 0.05), transparent 25%), radial-gradient(circle at 85% 30%, rgba(213, 0, 249, 0.05), transparent 25%);
         }
         
+        /* SPLASH SCREEN */
+        #splash-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg-dark); z-index: 10000;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            transition: opacity 1s ease-out;
+        }
+        .splash-img {
+            width: 80%; max-width: 300px; border-radius: 20px;
+            box-shadow: 0 0 30px rgba(0, 229, 255, 0.5), 0 0 60px rgba(213, 0, 249, 0.3);
+            animation: pulseLogo 1.5s infinite alternate;
+        }
+        @keyframes pulseLogo {
+            0% { transform: scale(0.95); box-shadow: 0 0 20px rgba(0, 229, 255, 0.4); }
+            100% { transform: scale(1.05); box-shadow: 0 0 40px rgba(0, 229, 255, 0.8), 0 0 80px rgba(213, 0, 249, 0.5); }
+        }
+        .splash-hidden { opacity: 0; pointer-events: none; }
+
         /* WELCOME SCREEN */
         #screen-welcome { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-dark); z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; text-align: center; }
         .welcome-title { color: var(--color-gold); font-size: 32px; font-family: 'Orbitron'; margin-bottom: 10px; text-shadow: 0 0 10px var(--color-gold);}
@@ -159,6 +177,11 @@
     <audio id="tts-audio" style="display:none;"></audio>
     <audio id="sfx-click" src="https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3" preload="auto"></audio>
     <audio id="sfx-win" src="https://assets.mixkit.co/active_storage/sfx/2013/2013-preview.mp3" preload="auto"></audio>
+
+    <!-- SPLASH SCREEN -->
+    <div id="splash-screen">
+        <img src="/logo.png" alt="Riva Bingo" class="splash-img">
+    </div>
 
     <!-- WELCOME SCREEN -->
     <div id="screen-welcome">
@@ -357,6 +380,15 @@
         let currentDepositMethod = 'Telebirr';
         let currentWithdrawMethod = 'Telebirr';
 
+        // 🟢 SPLASH SCREEN LOGIC
+        setTimeout(() => {
+            const splash = document.getElementById('splash-screen');
+            if(splash) {
+                splash.style.opacity = '0';
+                setTimeout(() => splash.style.display = 'none', 800);
+            }
+        }, 2500);
+
         function startWelcome() {
             document.getElementById('screen-welcome').classList.add('hidden');
             document.getElementById('bottom-nav').classList.remove('hidden');
@@ -366,7 +398,7 @@
             ttsAudio.play().catch(e => console.log(e));
             
             socket.emit('get_deposit_info');
-            socket.emit('get_user_data', userId); // 🟢 Auto-update Balance
+            socket.emit('get_user_data', userId);
             socket.emit('get_history', userId);
         }
 
@@ -393,7 +425,7 @@
             } else if(tab === 'profile') {
                 document.getElementById('nav-profile').classList.add('active');
                 document.getElementById('screen-profile').classList.remove('hidden');
-                socket.emit('get_user_data', userId); // 🟢 Auto-update Balance yeroo profilii banu
+                socket.emit('get_user_data', userId);
                 updateWalletUI();
                 toggleForm(null); 
                 socket.emit('get_history', userId);
@@ -674,7 +706,6 @@
 
         socket.on('winner_announced', (data) => {
             sfxWin.currentTime = 0; sfxWin.play().catch(e=>{}); 
-            // 🟢 CONFETTI ANIMATION
             confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
 
             document.getElementById('winner-overlay').classList.remove('hidden');
