@@ -244,6 +244,14 @@ io.on('connection', (socket) => {
     if (roomState.isGameRunning) socket.emit('late_joiner'); else socket.emit('timer_update', roomState.timer);
     checkTimer();
 
+    // 🟢 AUTO UPDATE BALANCE
+    socket.on('get_user_data', async (userId) => {
+        const user = await User.findOne({ telegramId: userId });
+        if (user) {
+            socket.emit('user_data_update', { main: user.mainBalance, play: user.playBalance });
+        }
+    });
+
     socket.on('get_deposit_info', async () => {
         const acc = await Setting.findOne({ key: 'deposit_account' });
         const name = await Setting.findOne({ key: 'deposit_name' });
