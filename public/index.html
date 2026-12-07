@@ -28,7 +28,7 @@
         .start-welcome-btn { background: linear-gradient(90deg, var(--color-purple), var(--color-cyan)); color: white; border: none; padding: 15px 40px; border-radius: 30px; font-weight: bold; font-size: 20px; font-family: 'Orbitron'; box-shadow: 0 4px 15px rgba(0, 229, 255, 0.4); cursor: pointer;}
 
         /* TOP BARS */
-        .selection-top-container, .game-top-container { flex-shrink: 0; padding: 10px 10px 0 10px; display: none; flex-direction: column; gap: 8px;}
+        .selection-top-container { flex-shrink: 0; padding: 10px 10px 0 10px; display: flex; flex-direction: column; gap: 8px;}
         .game-top-container { display: none; background: var(--panel-bg); backdrop-filter: blur(10px); border: 1px solid var(--glass-border); border-radius: 12px; margin: 10px 10px 0 10px; padding: 8px; text-align: center; font-size: 10px; color: var(--text-muted); box-shadow: 0 4px 10px rgba(0,0,0,0.3);}
         .selection-top-row { display: flex; gap: 5px; }
         .selection-box, .game-top-row .stat-item { background: var(--panel-bg); backdrop-filter: blur(10px); border: 1px solid var(--glass-border); border-radius: 12px; padding: 8px; text-align: center; flex: 1; font-size: 11px; color: var(--text-muted); box-shadow: 0 4px 10px rgba(0,0,0,0.3);}
@@ -38,8 +38,7 @@
         .selection-box .value.gold, .game-top-row .stat-item.prize span { color: var(--color-gold); text-shadow: 0 0 5px rgba(255, 202, 40, 0.3); }
         .game-top-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px;}
         .game-top-row .stat-item.status span { color: var(--color-green); }
-        .deposit-btn { background: linear-gradient(90deg, var(--color-purple), var(--color-cyan)); color: white; border: none; padding: 12px; border-radius: 12px; font-weight: bold; font-size: 14px; width: 100%; margin-top: 5px; box-shadow: 0 4px 15px rgba(0, 229, 255, 0.2);}
-
+        
         /* MAIN CONTENT */
         #main-content { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
         .game-room { display: flex; flex: 1; padding: 0 10px 10px 10px; gap: 8px; overflow: hidden; }
@@ -170,8 +169,8 @@
         <button class="start-welcome-btn" onclick="startWelcome()">▶️ ጨዋታ ጀምር / START GAME</button>
     </div>
 
-    <!-- SELECTION TOP -->
-    <div class="selection-top-container hidden" id="selection-top">
+    <!-- SELECTION TOP (Kun yeroo hunda mul'achuu qaba) -->
+    <div class="selection-top-container" id="selection-top">
         <div class="selection-top-row">
             <div class="selection-box large"><h4>STARTS IN</h4><div class="value" id="timer-val">40</div></div>
             <div class="selection-box large"><h4>BALANCE</h4><div class="value gold" id="balance-val">15 ETB</div></div>
@@ -183,7 +182,7 @@
         </div>
     </div>
 
-    <!-- GAME TOP -->
+    <!-- GAME TOP (Yeroo taphaa qofa mul'ata) -->
     <div class="game-top-container" id="game-top">
         <div class="game-top-row">
             <div class="stat-item">ROOM<span>10</span></div>
@@ -256,7 +255,7 @@
                     <div class="method-btn" onclick="selectMethod('deposit', 'CBE', this)">CBE</div>
                 </div>
                 <div class="info-box">
-                    Send money to: <b>0918195785</b><br>(Hailemichael Zemene)
+                    Send money to: <b id="dep-acc-num">Loading...</b><br>(<span id="dep-acc-name"></span>)
                 </div>
                 <div class="form-title" style="margin-top:10px;">Step 2: Confirm</div>
                 <div class="input-group">
@@ -291,7 +290,6 @@
             <!-- HISTORY -->
             <div class="form-title" style="margin-top:10px;">Transaction History</div>
             <div class="history-list" id="history-list">
-                <!-- History items injected here -->
                 <div style="text-align:center; color:#888; font-size:12px;">Loading...</div>
             </div>
         </div>
@@ -339,14 +337,19 @@
 
         function startWelcome() {
             document.getElementById('screen-welcome').classList.add('hidden');
-            switchTab('game'); 
             document.getElementById('bottom-nav').classList.remove('hidden');
+            switchTab('game'); 
+            
             ttsAudio.src = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
             ttsAudio.play().catch(e => console.log(e));
+            
+            // Fetch deposit info
+            socket.emit('get_deposit_info');
             socket.emit('get_history', userId);
         }
 
         function switchTab(tab) {
+            // Haqi ifaa hunda
             document.getElementById('screen-selection').classList.add('hidden');
             document.getElementById('screen-game').classList.add('hidden');
             document.getElementById('screen-profile').classList.add('hidden');
@@ -363,13 +366,14 @@
                     document.getElementById('game-top').style.display = 'block';
                 } else {
                     document.getElementById('screen-selection').classList.remove('hidden');
-                    document.getElementById('selection-top').classList.remove('hidden');
+                    document.getElementById('selection-top').classList.remove('hidden'); // Gubbaa deebisi
+                    document.getElementById('selection-top').style.display = 'flex';
                 }
             } else if(tab === 'profile') {
                 document.getElementById('nav-profile').classList.add('active');
                 document.getElementById('screen-profile').classList.remove('hidden');
                 updateWalletUI();
-                toggleForm(null); // Close forms
+                toggleForm(null); 
                 socket.emit('get_history', userId);
             }
         }
@@ -402,17 +406,20 @@
         function selectMethod(type, method, element) {
             if(type === 'deposit') currentDepositMethod = method;
             if(type === 'withdraw') currentWithdrawMethod = method;
-            
             let parent = element.parentElement;
             for (let child of parent.children) child.classList.remove('active');
             element.classList.add('active');
         }
 
+        socket.on('deposit_info', (info) => {
+            document.getElementById('dep-acc-num').innerText = info.account;
+            document.getElementById('dep-acc-name').innerText = info.name;
+        });
+
         function submitDeposit() {
             const txn = document.getElementById('deposit-txn').value;
-            const amount = 50; // Simplified for example, can add amount input
+            const amount = 50; 
             if(!txn) return alert("Please enter Transaction ID or SMS");
-            
             socket.emit('submit_transaction', {
                 type: 'deposit', amount: amount, method: currentDepositMethod, 
                 details: txn, userId: userId, userName: userName
@@ -425,10 +432,8 @@
             const name = document.getElementById('withdraw-name').value;
             const acc = document.getElementById('withdraw-account').value;
             const amount = parseInt(document.getElementById('withdraw-amount').value);
-            
             if(!name || !acc || !amount) return alert("Please fill all fields");
             if(amount > myMainBal) return alert("Insufficient Main Balance!");
-            
             socket.emit('submit_transaction', {
                 type: 'withdraw', amount: amount, method: currentWithdrawMethod, 
                 details: `Name: ${name}, Acc: ${acc}`, userId: userId, userName: userName
@@ -436,10 +441,6 @@
             document.getElementById('withdraw-amount').value = '';
             alert("Withdraw request submitted!");
         }
-
-        socket.on('tx_submitted', () => {
-            // Success message handled by alert
-        });
 
         socket.on('history_data', (history) => {
             const list = document.getElementById('history-list');
