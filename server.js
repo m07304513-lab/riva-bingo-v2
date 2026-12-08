@@ -17,183 +17,195 @@ const bot = new Telegraf(process.env.BOT_TOKEN, {
 });
 
 const WEB_APP_URL = process.env.WEB_APP_URL || 'https://example.com';
-const FINANCE_ADMIN_ID = process.env.FINANCE_ADMIN_ID || "YOUR_FINANCE_ID";
-const SUPER_ADMIN_ID = process.env.SUPER_ADMIN_ID || "YOUR_SUPER_ID";
 
-// 🟢 TTS PROXY (Sagalee Google - Amharic)
+// 🟢 ADMIN IDs (Kun yeroo jalqabaa qofa fayyada. Booda MongoDB irraa Adminoota haaraa daballa)
+const INITIAL_SUPER_ADMIN_ID = process.env.SUPER_ADMIN_ID || "YOUR_ID_HERE";
+
+// 🟢 TTS PROXY
 app.get('/api/tts', (req, res) => {
     const text = req.query.text;
-    if (!text) return res.status(400).send('No text provided');
+    if (!text) return res.status(400).send('No text');
     const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(text)}&tl=am&client=tw-ob&idx=0&total=1&textlen=${text.length}`;
     https.get(url, (response) => {
         if (response.statusCode === 200) { res.set('Content-Type', 'audio/mpeg'); response.pipe(res); } 
-        else { res.status(response.statusCode).send('Error fetching audio'); }
-    }).on('error', (err) => res.status(500).send(err.message));
+        else { res.status(response.statusCode).send('Error'); }
+    }).on('error', () => res.status(500).send('Err'));
 });
 
-// 🟢 DATABASE
+// 🟢 DATABASE SCHEMAS
 mongoose.connect(process.env.MONGODB_URI)
-    .then(() => console.log("📁 MongoDB Database connect ta'eera!"))
-    .catch(err => console.error("Database Error:", err));
+    .then(() => {
+        console.log("📁 MongoDB connect!");
+        initSuperAdmin();
+    })
+    .catch(err => console.error("DB Error:", err));
 
 const UserSchema = new mongoose.Schema({
     telegramId: { type: String, required: true, unique: true },
     firstName: String,
     phone: String,
     mainBalance: { type: Number, default: 0 },
-    playBalance: { type: Number, default: 15 } // Bonus
+    playBalance: { type: Number, default: 15 }
 });
 const User = mongoose.model('User', UserSchema);
 
+const AdminSchema = new mongoose.Schema({
+    telegramId: { type: String, required: true, unique: true },
+    name: String,
+    role: { type: String, enum: ['super_admin', 'sub_admin'], default: 'sub_admin' },
+    isActive: { type: Boolean, default: true },
+    createdAt: { type: Date, default: Date.now }
+});
+const Admin = mongoose.model('Admin', AdminSchema);
+
 const TxSchema = new mongoose.Schema({
-    userId: String, userName: String, type: String, amount: Number, method: String, details: String, date: { type: Date, default: Date.now }
+    userId: String, userName: String, type: String, amount: Number, method: String, details: String,
+    status: { type: String, enum: ['pending', 'approved', 'rejected'], default: 'pending' },
+    processedBy: String, processedByName: String, processedAt: Date,
+    prevBalance: Number, newBalance: Number,
+    date: { type: Date, default: Date.now }
 });
 const Transaction = mongoose.model('Transaction', TxSchema);
 
 const SettingSchema = new mongoose.Schema({ key: String, value: String });
 const Setting = mongoose.model('Setting', SettingSchema);
 
-async function getUser(id, name) {
-    let user = await User.findOne({ telegramId: id });
-    if (!user) { user = new User({ telegramId: id, firstName: name, playBalance: 15 }); await user.save(); }
-    return user;
+async function initSuperAdmin() {
+    const existing = await Admin.findOne({ role: 'super_admin' });
+    if (!existing) {
+        await new Admin({ telegramId: INITIAL_SUPER_ADMIN_ID, name: "Main Admin", role: "super_admin" }).save();
+        console.log("👑 Super Admin initialized.");
+    }
 }
 
-// 🟢 BOT MENU
+// 🟢 HELPER: Check Admin
+async function checkAdmin(id) {
+    const admin = await Admin.findOne({ telegramId: id.toString(), isActive: true });
+    return admin;
+}
+
+// 🟢 BOT COMMANDS
 bot.start(async (ctx) => {
-    const user = await getUser(ctx.from.id, ctx.from.first_name);
-    if (user.phone) return showMainMenu(ctx);
-    ctx.replyWithHTML(`🎉 <b>እንኳን ወደ ሪቫ ቢንጎ በደህና መጡ!</b>\n\n📱 ስልክ ቁጥርዎን ያግኙ እና <b>15 ብር</b> ቦነስ ይውሰዱ! 🎁`,
-        Markup.keyboard([[Markup.button.contactRequest('📱 ስልክ ቁጥርዎን ያጋሩ / Share Contact')]]).resize());
+    const user = await User.findOne({ telegramId: ctx.from.id });
+    
+    const welcomeText = `🎉 <b>እንኳን ወደ ሪቫ ቢንጎ በደህና መጡ!</b>\n🎉 <b>Welcome to Riva Bingo!</b>\n\n📱 ስልክ ቁጥርዎን ያግኙ እና <b>15 ብር</b> ቦነስ ይውሰዱ! 🎁\n👇 Share your contact and get 15 ETB Bonus!`;
+
+    if (!user || !user.phone) {
+        return ctx.replyWithPhoto({ url: 'https://i.ibb.co/6P0Z9Zk/bingo-banner.jpg' }, // Fallback suuraa
+            { caption: welcomeText, parse_mode: 'HTML', reply_markup: { keyboard: [[Markup.button.contactRequest('📱 Share Contact / ስልክ ያጋሩ')]], resize_keyboard: true } }
+        ).catch(() => ctx.replyWithHTML(welcomeText, Markup.keyboard([[Markup.button.contactRequest('📱 Share Contact / ስልክ ያጋሩ')]]).resize()));
+    }
+    showMainMenu(ctx);
 });
 
 bot.on('contact', async (ctx) => {
-    const user = await getUser(ctx.from.id, ctx.from.first_name);
+    let user = await User.findOne({ telegramId: ctx.from.id });
+    if (!user) user = new User({ telegramId: ctx.from.id, firstName: ctx.from.first_name });
     user.phone = ctx.message.contact.phone_number;
     await user.save();
-    ctx.reply(`✅ ስልክ ቁጥርዎ ተቀብለናል፡ ${user.phone}`);
+    ctx.reply(`✅ Phone saved: ${user.phone}`);
     showMainMenu(ctx);
 });
 
 function showMainMenu(ctx) {
-    ctx.replyWithHTML(`👇 ከታች ያለውን ቁልፍ ይጫኑ`, 
-        Markup.keyboard([[{ text: '🎮 Play' }, { text: '💰 Deposit' }],[{ text: '📊 Balance' }, { text: '💸 Withdraw' }]]).resize());
+    ctx.replyWithHTML(`👇 Menu`, 
+        Markup.keyboard([
+            [{ text: '🎮 Play / ጨዋታ' }, { text: '💰 Deposit / ገንዘብ ማስገባት' }],
+            [{ text: '📊 Balance / ቀሪ ሂሳብ' }, { text: '💸 Withdraw / ገንዘብ ማውጣት' }],
+            [{ text: '❓ Help / እርዳታ' }, { text: '📢 Channel / ቻናል' }]
+        ]).resize());
 }
 
-bot.hears('🎮 Play', async (ctx) => {
-    const user = await getUser(ctx.from.id);
-    ctx.replyWithHTML(`🎮 <b>ጨዋታ ለመጀመር / Start Game</b>\n💰 <b>Balance:</b> ${user.playBalance} ETB\n\n👉 Stake: 10 ETB`,
-        Markup.inlineKeyboard([[Markup.button.webApp('🎮 ካርድ / OPEN GAME', WEB_APP_URL)]]));
+bot.hears(['🎮 Play / ጨዋታ'], async (ctx) => {
+    const user = await User.findOne({ telegramId: ctx.from.id });
+    ctx.replyWithHTML(`🎮 <b>Start Game / ጨዋታ ለመጀመር</b>\n💰 <b>Balance:</b> ${(user?.mainBalance||0) + (user?.playBalance||0)} ETB`,
+        Markup.inlineKeyboard([[Markup.button.webApp('🎮 OPEN GAME', WEB_APP_URL)]]));
 });
 
-// 🟢 ADMIN COMMANDS
-bot.command('deposit', async (ctx) => {
-    if (ctx.from.id.toString() !== FINANCE_ADMIN_ID) return;
-    const args = ctx.message.text.split(' ');
-    if (args.length !== 3) return ctx.reply("Usage: /deposit [User_ID] [Amount]");
-    let user = await User.findOne({ telegramId: args[1] });
-    if (user) { user.mainBalance += parseInt(args[2]); await user.save(); ctx.reply(`✅ Added ${args[2]} ETB to ${user.firstName}`); }
+bot.hears(['💰 Deposit / ገንዘብ ማስገባት', '💸 Withdraw / ገንዘብ ማውጣት'], async (ctx) => {
+    ctx.replyWithHTML(`👉 Maaloo appii keessatti Profile seeni / Please go to Profile in the app.`);
 });
 
-bot.command('withdraw', async (ctx) => {
-    if (ctx.from.id.toString() !== FINANCE_ADMIN_ID) return;
-    const args = ctx.message.text.split(' ');
-    if (args.length !== 3) return ctx.reply("Usage: /withdraw [User_ID] [Amount]");
-    let user = await User.findOne({ telegramId: args[1] });
-    if (user) { user.mainBalance -= parseInt(args[2]); await user.save(); ctx.reply(`✅ Removed ${args[2]} ETB from ${user.firstName}`); }
+bot.hears(['📊 Balance / ቀሪ ሂሳብ'], async (ctx) => {
+    const user = await User.findOne({ telegramId: ctx.from.id });
+    if(!user) return;
+    ctx.reply(`💰 Main: ${user.mainBalance} ETB\n🎁 Bonus: ${user.playBalance} ETB\n📊 Total: ${user.mainBalance + user.playBalance} ETB`);
 });
 
-bot.command('setdeposit', async (ctx) => {
-    if (ctx.from.id.toString() !== SUPER_ADMIN_ID) return ctx.reply("⛔ Unauthorized!");
-    const args = ctx.message.text.split(' ');
-    if (args.length < 3) return ctx.reply("Usage: /setdeposit [Account_Number] [Account_Name]");
-    await Setting.findOneAndUpdate({ key: 'deposit_account' }, { value: args[1] }, { upsert: true });
-    await Setting.findOneAndUpdate({ key: 'deposit_name' }, { value: args.slice(2).join(' ') }, { upsert: true });
-    ctx.reply(`✅ Deposit Account Updated!`);
-});
+// 🟢 CALLBACKS (APPROVE / REJECT)
+bot.action(/process_(approve|reject)_(.+)/, async (ctx) => {
+    const admin = await checkAdmin(ctx.from.id);
+    if (!admin) return ctx.answerCbQuery("⛔ Unauthorized!");
 
-bot.action(/approve_(deposit|withdraw)_(\d+)_(\d+)/, async (ctx) => {
-    if (ctx.from.id.toString() !== FINANCE_ADMIN_ID) return ctx.answerCbQuery("Unauthorized");
-    const type = ctx.match[1], userId = ctx.match[2], amount = parseInt(ctx.match[3]);
-    let user = await User.findOne({ telegramId: userId });
-    if(user) {
-        if(type === 'deposit') user.mainBalance += amount;
-        if(type === 'withdraw') user.mainBalance -= amount;
-        await user.save();
-        await new Transaction({ userId, userName: user.firstName, type, amount, method: 'Admin', details: 'Approved via Bot' }).save();
-        bot.telegram.sendMessage(userId, "✅ Your request is approved");
-        ctx.editMessageText(`✅ <b>APPROVED</b>\nUser: ${user.firstName}\nAmount: ${amount} ETB`, {parse_mode: 'HTML'});
+    const action = ctx.match[1];
+    const txId = ctx.match[2];
+
+    // 🟢 Race Condition Protection (Fayyadamaa tokkoffaa qofa)
+    const tx = await Transaction.findOneAndUpdate(
+        { _id: txId, status: 'pending' }, 
+        { $set: { status: action === 'approve' ? 'approved' : 'rejected', processedBy: admin.telegramId, processedByName: admin.name, processedAt: new Date() } },
+        { new: true }
+    );
+
+    if (!tx) {
+        return ctx.answerCbQuery("⚠️ This transaction has already been processed by another administrator.", { show_alert: true });
     }
-    ctx.answerCbQuery();
+
+    const user = await User.findOne({ telegramId: tx.userId });
+    if (user) {
+        tx.prevBalance = user.mainBalance;
+        if (action === 'approve') {
+            if (tx.type === 'deposit') user.mainBalance += tx.amount;
+            if (tx.type === 'withdraw') user.mainBalance -= tx.amount;
+        }
+        tx.newBalance = user.mainBalance;
+        await user.save();
+        await tx.save();
+
+        // Notify Player
+        const msg = action === 'approve' ? "✅ Your request is approved" : "❌ Your request is rejected";
+        bot.telegram.sendMessage(tx.userId, msg).catch(()=>{});
+    }
+
+    ctx.editMessageText(`${action === 'approve' ? '✅ APPROVED' : '❌ REJECTED'}\nBy: ${admin.name}`, { parse_mode: 'HTML' });
+    ctx.answerCbQuery("Processed!");
 });
 
-bot.action(/reject_(deposit|withdraw)_(\d+)/, async (ctx) => {
-    if (ctx.from.id.toString() !== FINANCE_ADMIN_ID) return ctx.answerCbQuery("Unauthorized");
-    bot.telegram.sendMessage(ctx.match[2], "❌ Your request is rejected");
-    ctx.editMessageText(`❌ <b>REJECTED</b>`, {parse_mode: 'HTML'});
-    ctx.answerCbQuery();
-});
-
-bot.launch().catch(err => console.error("Bot Error:", err));
-app.use(express.static('public'));
-
-// 🟢 GAME LOGIC
+// 🟢 GAME LOGIC (Akkuma duraa)
 let roomState = { players: 0, timer: 40, isGameRunning: false, calledNumbers: [], globalSelectedCards: [] };
-let timerInterval = null;
-let gameInterval = null;
+let timerInterval = null; let gameInterval = null;
 
 function generateBingoCard() {
     const card = [];
-    const columns = [{ min: 1, max: 15 }, { min: 16, max: 30 }, { min: 31, max: 45 }, { min: 46, max: 60 }, { min: 61, max: 75 }];
-    for (let col = 0; col < 5; col++) {
-        let colNumbers = [];
-        while (colNumbers.length < 5) {
-            let num = Math.floor(Math.random() * (columns[col].max - columns[col].min + 1)) + columns[col].min;
-            if (!colNumbers.includes(num)) colNumbers.push(num);
-        }
-        card.push(colNumbers);
-    }
-    card[2][2] = "FREE"; 
-    let formattedCard = [];
-    for(let r=0; r<5; r++) formattedCard.push([card[0][r], card[1][r], card[2][r], card[3][r], card[4][r]]);
-    return formattedCard;
+    const cols = [{min:1,max:15},{min:16,max:30},{min:31,max:45},{min:46,max:60},{min:61,max:75}];
+    for(let i=0;i<5;i++){ let c=[]; while(c.length<5){ let n=Math.floor(Math.random()*(cols[i].max-cols[i].min+1))+cols[i].min; if(!c.includes(n)) c.push(n); } card.push(c); }
+    card[2][2] = "FREE"; let f=[]; for(let r=0;r<5;r++) f.push([card[0][r],card[1][r],card[2][r],card[3][r],card[4][r]]);
+    return f;
 }
-
-function updateRoomStats() {
-    const totalCards = roomState.globalSelectedCards.length;
-    const prize = Math.floor(totalCards * 10 * 0.85);
-    io.emit('room_stats', { players: roomState.players, prize: prize });
-}
+function updateRoomStats() { io.emit('room_stats', { players: roomState.players, prize: Math.floor(roomState.globalSelectedCards.length * 10 * 0.85) }); }
 
 function checkTimer() {
     if (roomState.globalSelectedCards.length >= 3 && !roomState.isGameRunning && !timerInterval) {
-        roomState.timer = 40;
-        io.emit('timer_update', roomState.timer);
+        roomState.timer = 40; io.emit('timer_update', roomState.timer);
         timerInterval = setInterval(() => {
-            roomState.timer--;
-            io.emit('timer_update', roomState.timer);
+            roomState.timer--; io.emit('timer_update', roomState.timer);
             if (roomState.timer <= 0) { clearInterval(timerInterval); timerInterval = null; startGameRound(); }
         }, 1000);
     } else if (roomState.globalSelectedCards.length < 3 && timerInterval) {
         clearInterval(timerInterval); timerInterval = null; roomState.timer = 40; io.emit('timer_update', roomState.timer);
     }
 }
-
 function getMissingCount(card, called) {
-    let minMissing = 99;
-    for (let r = 0; r < 5; r++) { let m = 0; for (let c = 0; c < 5; c++) if (card[r][c] !== 'FREE' && !called.includes(card[r][c])) m++; if (m < minMissing) minMissing = m; }
-    for (let c = 0; c < 5; c++) { let m = 0; for (let r = 0; r < 5; r++) if (card[r][c] !== 'FREE' && !called.includes(card[r][c])) m++; if (m < minMissing) minMissing = m; }
-    let d1 = 0, d2 = 0; for (let i = 0; i < 5; i++) { if (card[i][i] !== 'FREE' && !called.includes(card[i][i])) d1++; if (card[i][4 - i] !== 'FREE' && !called.includes(card[i][4 - i])) d2++; } if (d1 < minMissing) minMissing = d1; if (d2 < minMissing) minMissing = d2;
-    let cm = 0; [card[0][0], card[0][4], card[4][0], card[4][4]].forEach(n => { if(n !== 'FREE' && !called.includes(n)) cm++; }); if (cm < minMissing) minMissing = cm;
-    let tm = 0; [[0,0],[0,1],[0,2],[0,3],[0,4], [1,0],[2,0], [1,4],[2,4]].forEach(coord => { let v = card[coord[0]][coord[1]]; if (v !== 'FREE' && !called.includes(v)) tm++; }); if (tm < minMissing) minMissing = tm;
-    return minMissing;
+    let minM = 99;
+    for(let r=0;r<5;r++){let m=0;for(let c=0;c<5;c++)if(card[r][c]!=='FREE'&&!called.includes(card[r][c]))m++;if(m<minM)minM=m;}
+    for(let c=0;c<5;c++){let m=0;for(let r=0;r<5;r++)if(card[r][c]!=='FREE'&&!called.includes(card[r][c]))m++;if(m<minM)minM=m;}
+    let d1=0,d2=0;for(let i=0;i<5;i++){if(card[i][i]!=='FREE'&&!called.includes(card[i][i]))d1++;if(card[i][4-i]!=='FREE'&&!called.includes(card[i][4-i]))d2++;}if(d1<minM)minM=d1;if(d2<minM)minM=d2;
+    let cm=0;[card[0][0],card[0][4],card[4][0],card[4][4]].forEach(n=>{if(n!=='FREE'&&!called.includes(n))cm++;});if(cm<minM)minM=cm;
+    let tm=0;[[0,0],[0,1],[0,2],[0,3],[0,4],[1,0],[2,0],[1,4],[2,4]].forEach(c=>{let v=card[c[0]][c[1]];if(v!=='FREE'&&!called.includes(v))tm++;});if(tm<minM)minM=tm;
+    return minM;
 }
-
 function startGameRound() {
-    roomState.isGameRunning = true;
-    roomState.calledNumbers = [];
-    io.emit('status_update', 'playing');
-    
+    roomState.isGameRunning = true; roomState.calledNumbers = []; io.emit('status_update', 'playing');
     gameInterval = setInterval(async () => {
         if (roomState.calledNumbers.length >= 75) {
             clearInterval(gameInterval); gameInterval = null; roomState.isGameRunning = false; io.emit('status_update', 'waiting');
@@ -201,7 +213,6 @@ function startGameRound() {
         }
         let num; do { num = Math.floor(Math.random() * 75) + 1; } while (roomState.calledNumbers.includes(num));
         roomState.calledNumbers.push(num); io.emit('new_number', num);
-
         for (const [socketId, socket] of io.sockets.sockets) {
             if (socket.myCards) {
                 socket.myCards.forEach((card, index) => {
@@ -213,72 +224,102 @@ function startGameRound() {
                         clearInterval(gameInterval); gameInterval = null; roomState.isGameRunning = false;
                         setTimeout(() => { io.emit('status_update', 'waiting'); roomState.globalSelectedCards = []; io.emit('update_global_cards', roomState.globalSelectedCards); updateRoomStats(); checkTimer(); }, 5000);
                         return; 
-                    } else if (missing <= 3 && missing > 0) {
-                        socket.emit('almost_bingo', { index: index, missing: missing });
-                    }
+                    } else if (missing <= 3 && missing > 0) socket.emit('almost_bingo', { index: index, missing: missing });
                 });
             }
         }
     }, 3000); 
 }
 
+// 🟢 SOCKET CONNECTIONS
 io.on('connection', (socket) => {
     roomState.players++; updateRoomStats(); io.emit('update_global_cards', roomState.globalSelectedCards);
     if (roomState.isGameRunning) socket.emit('late_joiner'); else socket.emit('timer_update', roomState.timer);
     checkTimer();
 
+    // --- GAME EVENTS ---
     socket.on('get_user_data', async (userId) => {
         const user = await User.findOne({ telegramId: userId });
         if (user) socket.emit('user_data_update', { main: user.mainBalance, play: user.playBalance });
     });
-
     socket.on('get_deposit_info', async () => {
         const acc = await Setting.findOne({ key: 'deposit_account' });
         const name = await Setting.findOne({ key: 'deposit_name' });
-        socket.emit('deposit_info', { account: acc ? acc.value : "0918195785", name: name ? name.value : "Hailemichael Zemene" });
+        socket.emit('deposit_info', { account: acc?acc.value:"0918195785", name: name?name.value:"Hailemichael" });
     });
-
     socket.on('card_selected', async (data) => {
         const { cardId, allSelected, userId, userName } = data;
         socket.userId = userId; socket.userName = userName;
         if (!roomState.globalSelectedCards.includes(cardId)) {
             roomState.globalSelectedCards.push(cardId); io.emit('update_global_cards', roomState.globalSelectedCards);
-            if(userId) { const user = await User.findOne({ telegramId: userId }); if(user && user.playBalance >= 10) { user.playBalance -= 10; await user.save(); socket.emit('balance_update', { main: user.mainBalance, play: user.playBalance }); } }
+            if(userId) { const u = await User.findOne({ telegramId: userId }); if(u && u.playBalance >= 10) { u.playBalance -= 10; await u.save(); socket.emit('balance_update', { main: u.mainBalance, play: u.playBalance }); } }
             updateRoomStats(); checkTimer();
         }
-        if (allSelected && allSelected.length > 0) {
-            let userCards = []; for(let i=0; i<allSelected.length; i++) userCards.push(generateBingoCard());
-            socket.myCards = userCards; socket.emit('your_cards', { cards: userCards, cardIds: allSelected });
-        }
+        if (allSelected && allSelected.length > 0) { let c = []; for(let i=0; i<allSelected.length; i++) c.push(generateBingoCard()); socket.myCards = c; socket.emit('your_cards', { cards: c, cardIds: allSelected }); }
     });
-
     socket.on('card_deselected', async (data) => {
         const { cardId, allSelected, userId } = data;
         roomState.globalSelectedCards = roomState.globalSelectedCards.filter(id => id !== cardId); io.emit('update_global_cards', roomState.globalSelectedCards);
-        if(userId) { const user = await User.findOne({ telegramId: userId }); if(user) { user.playBalance += 10; await user.save(); socket.emit('balance_update', { main: user.mainBalance, play: user.playBalance }); } }
+        if(userId) { const u = await User.findOne({ telegramId: userId }); if(u) { u.playBalance += 10; await u.save(); socket.emit('balance_update', { main: u.mainBalance, play: u.playBalance }); } }
         updateRoomStats(); checkTimer();
-        if (allSelected && allSelected.length > 0) {
-            let userCards = []; for(let i=0; i<allSelected.length; i++) userCards.push(generateBingoCard());
-            socket.myCards = userCards; socket.emit('your_cards', { cards: userCards, cardIds: allSelected });
-        } else { socket.myCards = []; socket.emit('clear_cards'); }
+        if (allSelected && allSelected.length > 0) { let c = []; for(let i=0; i<allSelected.length; i++) c.push(generateBingoCard()); socket.myCards = c; socket.emit('your_cards', { cards: c, cardIds: allSelected }); } 
+        else { socket.myCards = []; socket.emit('clear_cards'); }
     });
-
     socket.on('submit_transaction', async (data) => {
         const { type, amount, method, details, userId, userName } = data;
-        const msg = `🔔 <b>NEW TRANSACTION</b>\n\n👤 <b>User:</b> ${userName} (ID: <code>${userId}</code>)\n💰 <b>Type:</b> ${type.toUpperCase()}\n💵 <b>Amount:</b> ${amount} ETB\n🏦 <b>Method:</b> ${method}\n📝 <b>Details:</b> ${details}`;
-        const keyboard = Markup.inlineKeyboard([[Markup.button.callback('✅ Approve', `approve_${type}_${userId}_${amount}`), Markup.button.callback('❌ Reject', `reject_${type}_${userId}`)]]);
-        bot.telegram.sendMessage(FINANCE_ADMIN_ID, msg, { parse_mode: 'HTML', reply_markup: keyboard.reply_markup }).catch(e => console.log(e));
-        await new Transaction({ userId, userName, type, amount, method, details }).save();
+        const tx = new Transaction({ userId, userName, type, amount, method, details, status: 'pending' });
+        await tx.save();
+
+        const msg = `🔔 <b>NEW TRANSACTION</b>\n\n👤 User: ${userName} (ID: <code>${userId}</code>)\n💰 Type: ${type.toUpperCase()}\n💵 Amount: ${amount} ETB\n🏦 Method: ${method}\n📝 Details: ${details}`;
+        const kb = Markup.inlineKeyboard([[Markup.button.callback('✅ Approve', `process_approve_${tx._id}`), Markup.button.callback('❌ Reject', `process_reject_${tx._id}`)]]);
+        
+        const admins = await Admin.find({ isActive: true });
+        admins.forEach(a => bot.telegram.sendMessage(a.telegramId, msg, { parse_mode: 'HTML', reply_markup: kb.reply_markup }).catch(()=>{}));
         socket.emit('tx_submitted');
     });
-
     socket.on('get_history', async (userId) => {
-        const history = await Transaction.find({ userId }).sort({ date: -1 }).limit(10);
-        socket.emit('history_data', history);
+        socket.emit('history_data', await Transaction.find({ userId }).sort({ date: -1 }).limit(10));
+    });
+
+    // --- ADMIN PANEL EVENTS ---
+    socket.on('admin_get_data', async (adminId) => {
+        const admin = await checkAdmin(adminId);
+        if (!admin) return socket.emit('admin_unauthorized');
+
+        socket.emit('admin_identity', { name: admin.name, role: admin.role });
+
+        if(admin.role === 'super_admin') {
+            const players = await User.find();
+            const txs = await Transaction.find().sort({ date: -1 }).limit(50);
+            const subAdmins = await Admin.find({ role: 'sub_admin' });
+            socket.emit('admin_dashboard_data', { players, txs, subAdmins });
+        } else {
+            const txs = await Transaction.find({ status: 'pending' }).sort({ date: -1 });
+            socket.emit('admin_sub_data', { txs });
+        }
+    });
+
+    socket.on('admin_add_sub', async (data) => {
+        const admin = await checkAdmin(data.adminId);
+        if (!admin || admin.role !== 'super_admin') return;
+
+        let newSub = await Admin.findOne({ telegramId: data.targetId });
+        if(newSub) { newSub.isActive = true; newSub.name = data.name; await newSub.save(); } 
+        else { newSub = new Admin({ telegramId: data.targetId, name: data.name, role: 'sub_admin' }); await newSub.save(); }
+        
+        bot.telegram.sendMessage(data.targetId, "🎉 You are now a Sub-Admin for Riva Bingo!").catch(()=>{});
+        socket.emit('admin_reload');
+    });
+
+    socket.on('admin_remove_sub', async (data) => {
+        const admin = await checkAdmin(data.adminId);
+        if (!admin || admin.role !== 'super_admin') return;
+        await Admin.findOneAndUpdate({ telegramId: data.targetId }, { isActive: false });
+        socket.emit('admin_reload');
     });
 
     socket.on('disconnect', () => { roomState.players--; updateRoomStats(); checkTimer(); });
 });
 
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => console.log(`🚀 Serverii portii ${PORT} irratti hojjechaa jira...`));
+server.listen(PORT, () => console.log(`🚀 Server on port ${PORT}`));
