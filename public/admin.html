@@ -21,7 +21,7 @@
         .stat-card p { font-size: 24px; color: var(--gold); font-weight: bold; margin: 0;}
         
         /* Tables */
-        .table-container { overflow-x: auto; background: var(--panel); border-radius: 10px; padding: 10px; border: 1px solid #333;}
+        .table-container { overflow-x: auto; background: var(--panel); border-radius: 10px; padding: 10px; border: 1px solid #333; margin-bottom: 20px;}
         table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 600px;}
         th, td { padding: 10px; text-align: left; border-bottom: 1px solid #333; }
         th { color: var(--cyan); font-family: 'Orbitron'; }
@@ -37,8 +37,6 @@
         .status-pending { color: var(--gold); font-weight: bold; }
 
         .hidden { display: none !important; }
-        .input-group { margin-bottom: 10px;}
-        .input-group input { width: 100%; padding: 10px; border-radius: 5px; border: 1px solid #333; background: #000; color: white; box-sizing: border-box;}
     </style>
 </head>
 <body>
@@ -61,7 +59,7 @@
         
         <h3>Sub-Admins</h3>
         <button class="btn btn-add" onclick="addSubAdmin()">+ Add Sub-Admin</button>
-        <div class="table-container" style="margin-bottom: 20px;">
+        <div class="table-container">
             <table id="subadmin-table">
                 <tr><th>Name</th><th>ID</th><th>Status</th><th>Action</th></tr>
             </table>
@@ -80,7 +78,7 @@
         <h3>Pending Requests</h3>
         <div class="table-container">
             <table id="sub-tx-table">
-                <tr><th>User</th><th>Type</th><th>Amt</th><th>Details</th></tr>
+                <tr><th>User</th><th>Type</th><th>Amt</th><th>Status</th></tr>
             </table>
         </div>
     </div>
@@ -113,7 +111,6 @@
             const pendingCount = data.txs.filter(t=>t.status==='pending').length;
             document.getElementById('stat-pending').innerText = pendingCount;
 
-            // Sub-Admins
             const subTable = document.getElementById('subadmin-table');
             subTable.innerHTML = '<tr><th>Name</th><th>ID</th><th>Status</th><th>Action</th></tr>';
             data.subAdmins.forEach(s => {
@@ -124,7 +121,6 @@
                 </tr>`;
             });
 
-            // Txs
             const txTable = document.getElementById('tx-table');
             txTable.innerHTML = '<tr><th>User</th><th>Type</th><th>Amt</th><th>Status</th><th>By</th></tr>';
             data.txs.forEach(t => {
@@ -138,11 +134,11 @@
         // 🟢 Sub Admin Data
         socket.on('admin_sub_data', (data) => {
             const table = document.getElementById('sub-tx-table');
-            table.innerHTML = '<tr><th>User</th><th>Type</th><th>Amt</th><th>Action</th></tr>';
+            table.innerHTML = '<tr><th>User</th><th>Type</th><th>Amt</th><th>Status</th></tr>';
             data.txs.forEach(t => {
                 table.innerHTML += `<tr>
                     <td>${t.userName}</td><td>${t.type}</td><td>${t.amount}</td>
-                    <td><button class="btn btn-approve" disabled>Check Bot</button></td>
+                    <td class="status-${t.status}">${t.status}</td>
                 </tr>`;
             });
         });
