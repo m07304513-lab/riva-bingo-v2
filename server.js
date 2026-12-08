@@ -19,7 +19,7 @@ const bot = new Telegraf(process.env.BOT_TOKEN, {
 const WEB_APP_URL = process.env.WEB_APP_URL || 'https://example.com';
 const INITIAL_SUPER_ADMIN_ID = process.env.INITIAL_SUPER_ADMIN_ID || "YOUR_ID_HERE";
 
-// 🟢 TTS PROXY (Sagalee Amharic)
+// 🟢 TTS PROXY (Sagalee Google - Amharic)
 app.get('/api/tts', (req, res) => {
     const text = req.query.text;
     if (!text) return res.status(400).send('No text');
@@ -40,7 +40,7 @@ const UserSchema = new mongoose.Schema({
     firstName: String,
     phone: String,
     mainBalance: { type: Number, default: 0 },
-    playBalance: { type: Number, default: 15 }
+    playBalance: { type: Number, default: 15 } // Bonus
 });
 const User = mongoose.model('User', UserSchema);
 
@@ -76,12 +76,13 @@ async function checkAdmin(id) {
     return await Admin.findOne({ telegramId: id.toString(), isActive: true });
 }
 
-// 🟢 BOT MENU (Agreement 2 & 4)
+// 🟢 BOT MENU
 bot.start(async (ctx) => {
     const user = await User.findOne({ telegramId: ctx.from.id });
     const welcomeText = `🎉 <b>እንኳን ወደ ሪቫ ቢንጎ በደህና መጡ!</b>\n🎉 <b>Welcome to Riva Bingo!</b>\n\n📱 ስልክ ቁጥርዎን ያግኙ እና <b>15 ብር</b> ቦነስ ይውሰዱ! 🎁\n👇 Share your contact and get 15 ETB Bonus!`;
 
     if (!user || !user.phone) {
+        // Fallback to text if local logo doesn't load via URL easily
         return ctx.replyWithPhoto({ url: `${WEB_APP_URL}/logo.png` }, 
             { caption: welcomeText, parse_mode: 'HTML', reply_markup: { keyboard: [[Markup.button.contactRequest('📱 Share Contact / ስልክ ያጋሩ')]], resize_keyboard: true } }
         ).catch(() => ctx.replyWithHTML(welcomeText, Markup.keyboard([[Markup.button.contactRequest('📱 Share Contact / ስልክ ያጋሩ')]]).resize()));
@@ -110,9 +111,12 @@ async function showMainMenu(ctx) {
     ctx.replyWithHTML(`👇 Menu`, Markup.keyboard(keyboard).resize());
 }
 
+// 🟢 SIRREEFFAMA BALANCE (Total = Main + Play)
 bot.hears(['🎮 Play / ጨዋታ'], async (ctx) => {
     const user = await User.findOne({ telegramId: ctx.from.id });
-    ctx.replyWithHTML(`🎮 <b>Start Game / ጨዋታ ለመጀመር</b>\n💰 <b>Balance:</b> ${(user?.mainBalance||0) + (user?.playBalance||0)} ETB`,
+    const totalBal = (user?.mainBalance || 0) + (user?.playBalance || 0);
+    
+    ctx.replyWithHTML(`🎮 <b>Start Game / ጨዋታ ለመጀመር</b>\n💰 <b>Balance:</b> ${totalBal} ETB\n\n👉 Stake: 10 ETB`,
         Markup.inlineKeyboard([[Markup.button.webApp('🎮 OPEN GAME', WEB_APP_URL)]]));
 });
 
@@ -269,8 +273,7 @@ io.on('connection', (socket) => {
         if(userId) { 
             const u = await User.findOne({ telegramId: userId }); 
             if(u) { 
-                // Deebisuu: Bonus irratti dabaluu (yoo duraan main irraa haqame, bonus ta'ee deebi'a)
-                u.playBalance += 10; 
+                u.playBalance += 10; // Deebisuu bonus irratti
                 await u.save(); 
                 socket.emit('balance_update', { main: u.mainBalance, play: u.playBalance }); 
             } 
