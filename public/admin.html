@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Admin Panel</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
+        :root { --bg: #0a0914; --panel: #15122b; --cyan: #00e5ff; --gold: #ffca28; --red: #ff1744; --green: #76ff03;}
+        body { background: var(--bg); color: white; font-family: 'Segoe UI', sans-serif; margin: 0; padding: 15px; padding-bottom: 50px;}
+        h1, h2, h3 { font-family: 'Orbitron'; margin: 0; }
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #333; padding-bottom: 10px; margin-bottom: 15px;}
+        .role-badge { background: var(--cyan); color: #000; padding: 5px 10px; border-radius: 5px; font-weight: bold; font-size: 12px;}
+        
+        /* Dashboard Cards */
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px;}
+        .stat-card { background: var(--panel); padding: 15px; border-radius: 10px; border: 1px solid #333; text-align: center;}
+        .stat-card h3 { font-size: 12px; color: #aaa; margin-bottom: 5px; }
+        .stat-card p { font-size: 24px; color: var(--gold); font-weight: bold; margin: 0;}
+        
+        /* Tables */
+        .table-container { overflow-x: auto; background: var(--panel); border-radius: 10px; padding: 10px; border: 1px solid #333;}
+        table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 600px;}
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #333; }
+        th { color: var(--cyan); font-family: 'Orbitron'; }
+        
+        /* Buttons */
+        .btn { padding: 6px 12px; border: none; border-radius: 5px; font-weight: bold; cursor: pointer;}
+        .btn-approve { background: var(--green); color: #000; }
+        .btn-reject { background: var(--red); color: #fff; }
+        .btn-add { background: var(--cyan); color: #000; margin-bottom: 10px;}
+        
+        .status-approved { color: var(--green); font-weight: bold; }
+        .status-rejected { color: var(--red); font-weight: bold; }
+        .status-pending { color: var(--gold); font-weight: bold; }
+
+        .hidden { display: none !important; }
+        .input-group { margin-bottom: 10px;}
+        .input-group input { width: 100%; padding: 10px; border-radius: 5px; border: 1px solid #333; background: #000; color: white; box-sizing: border-box;}
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h2>Riva Admin</h2>
+        <div class="role-badge" id="admin-role">Loading...</div>
+    </div>
+
+    <div id="unauthorized" class="hidden" style="text-align:center; margin-top:50px;">
+        <h3 style="color:var(--red);">⛔ Access Denied</h3>
+        <p>You are not an admin.</p>
+    </div>
+
+    <!-- MAIN ADMIN DASHBOARD -->
+    <div id="main-dashboard" class="hidden">
+        <div class="stats-grid">
+            <div class="stat-card"><h3>Total Players</h3><p id="stat-players">0</p></div>
+            <div class="stat-card"><h3>Pending Txs</h3><p id="stat-pending">0</p></div>
+        </div>
+        
+        <h3>Sub-Admins</h3>
+        <button class="btn btn-add" onclick="addSubAdmin()">+ Add Sub-Admin</button>
+        <div class="table-container" style="margin-bottom: 20px;">
+            <table id="subadmin-table">
+                <tr><th>Name</th><th>ID</th><th>Status</th><th>Action</th></tr>
+            </table>
+        </div>
+
+        <h3>Recent Transactions</h3>
+        <div class="table-container">
+            <table id="tx-table">
+                <tr><th>User</th><th>Type</th><th>Amt</th><th>Status</th><th>By</th></tr>
+            </table>
+        </div>
+    </div>
+
+    <!-- SUB ADMIN DASHBOARD -->
+    <div id="sub-dashboard" class="hidden">
+        <h3>Pending Requests</h3>
+        <div class="table-container">
+            <table id="sub-tx-table">
+                <tr><th>User</th><th>Type</th><th>Amt</th><th>Details</th></tr>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+        const socket = io();
+        const myId = tg.initDataUnsafe?.user?.id?.toString();
+
+        socket.emit('admin_get_data', myId);
+
+        socket.on('admin_unauthorized', () => {
+            document.getElementById('admin-role').innerText = "None";
+            document.getElementById('unauthorized').classList.remove('hidden');
+        });
+
+        socket.on('admin_identity', (data) => {
+            document.getElementById('admin-role').innerText = data.role.toUpperCase();
+            if(data.role === 'super_admin') {
+                document.getElementById('main-dashboard').classList.remove('hidden');
+            } else {
+                document.getElementById('sub-dashboard').classList.remove('hidden');
+            }
+        });
+
+        // 🟢 Main Admin Data
+        socket.on('admin_dashboard_data', (data) => {
+            document.getElementById('stat-players').innerText = data.players.length;
+            const pendingCount = data.txs.filter(t=>t.status==='pending').length;
+            document.getElementById('stat-pending').innerText = pendingCount;
+
+            // Sub-Admins
+            const subTable = document.getElementById('subadmin-table');
+            subTable.innerHTML = '<tr><th>Name</th><th>ID</th><th>Status</th><th>Action</th></tr>';
+            data.subAdmins.forEach(s => {
+                subTable.innerHTML += `<tr>
+                    <td>${s.name}</td><td>${s.telegramId}</td>
+                    <td>${s.isActive ? '✅ Active' : '❌ Inactive'}</td>
+                    <td>${s.isActive ? `<button class="btn btn-reject" onclick="removeSub('${s.telegramId}')">Remove</button>` : ''}</td>
+                </tr>`;
+            });
+
+            // Txs
+            const txTable = document.getElementById('tx-table');
+            txTable.innerHTML = '<tr><th>User</th><th>Type</th><th>Amt</th><th>Status</th><th>By</th></tr>';
+            data.txs.forEach(t => {
+                txTable.innerHTML += `<tr>
+                    <td>${t.userName}</td><td>${t.type}</td><td>${t.amount}</td>
+                    <td class="status-${t.status}">${t.status}</td><td>${t.processedByName || '-'}</td>
+                </tr>`;
+            });
+        });
+
+        // 🟢 Sub Admin Data
+        socket.on('admin_sub_data', (data) => {
+            const table = document.getElementById('sub-tx-table');
+            table.innerHTML = '<tr><th>User</th><th>Type</th><th>Amt</th><th>Action</th></tr>';
+            data.txs.forEach(t => {
+                table.innerHTML += `<tr>
+                    <td>${t.userName}</td><td>${t.type}</td><td>${t.amount}</td>
+                    <td><button class="btn btn-approve" disabled>Check Bot</button></td>
+                </tr>`;
+            });
+        });
+
+        socket.on('admin_reload', () => socket.emit('admin_get_data', myId));
+
+        function addSubAdmin() {
+            let id = prompt("Enter Telegram ID of new Sub-Admin:");
+            let name = prompt("Enter Name:");
+            if(id && name) socket.emit('admin_add_sub', { adminId: myId, targetId: id, name: name });
+        }
+
+        function removeSub(id) {
+            if(confirm("Remove this sub-admin?")) socket.emit('admin_remove_sub', { adminId: myId, targetId: id });
+        }
+    </script>
+</body>
+</html>
