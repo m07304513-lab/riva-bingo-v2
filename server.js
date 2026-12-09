@@ -17,9 +17,12 @@ const bot = new Telegraf(process.env.BOT_TOKEN, {
 });
 
 const WEB_APP_URL = process.env.WEB_APP_URL || 'https://example.com';
-const INITIAL_SUPER_ADMIN_ID = process.env.INITIAL_SUPER_ADMIN_ID || "YOUR_ID_HERE";
 
-// 🟢 TTS PROXY (Sagalee Google - Amharic)
+// 🟢 ADMIN IDs (Render irratti Environment Variable godhii galchi)
+const FINANCE_ADMIN_ID = process.env.FINANCE_ADMIN_ID || "YOUR_FINANCE_ID";
+const SUPER_ADMIN_ID = process.env.SUPER_ADMIN_ID || "YOUR_SUPER_ID";
+
+// 🟢 TTS PROXY (Sagalee Amharic)
 app.get('/api/tts', (req, res) => {
     const text = req.query.text;
     if (!text) return res.status(400).send('No text');
@@ -32,7 +35,7 @@ app.get('/api/tts', (req, res) => {
 
 // 🟢 DATABASE SCHEMAS
 mongoose.connect(process.env.MONGODB_URI)
-    .then(() => { console.log("📁 MongoDB connect!"); initSuperAdmin(); })
+    .then(() => console.log("📁 MongoDB connect!"))
     .catch(err => console.error("DB Error:", err));
 
 const UserSchema = new mongoose.Schema({
@@ -40,23 +43,14 @@ const UserSchema = new mongoose.Schema({
     firstName: String,
     phone: String,
     mainBalance: { type: Number, default: 0 },
-    playBalance: { type: Number, default: 15 } // Bonus
+    playBalance: { type: Number, default: 15 }
 });
 const User = mongoose.model('User', UserSchema);
-
-const AdminSchema = new mongoose.Schema({
-    telegramId: { type: String, required: true, unique: true },
-    name: String,
-    role: { type: String, enum: ['super_admin', 'sub_admin'], default: 'sub_admin' },
-    isActive: { type: Boolean, default: true }
-});
-const Admin = mongoose.model('Admin', AdminSchema);
 
 const TxSchema = new mongoose.Schema({
     userId: String, userName: String, type: String, amount: Number, method: String, details: String,
     status: { type: String, enum: ['pending', 'approved', 'rejected'], default: 'pending' },
-    processedBy: String, processedByName: String, processedAt: Date,
-    prevBalance: Number, newBalance: Number,
+    processedBy: String, processedAt: Date,
     date: { type: Date, default: Date.now }
 });
 const Transaction = mongoose.model('Transaction', TxSchema);
@@ -64,25 +58,17 @@ const Transaction = mongoose.model('Transaction', TxSchema);
 const SettingSchema = new mongoose.Schema({ key: String, value: String });
 const Setting = mongoose.model('Setting', SettingSchema);
 
-async function initSuperAdmin() {
-    const existing = await Admin.findOne({ role: 'super_admin' });
-    if (!existing) {
-        await new Admin({ telegramId: INITIAL_SUPER_ADMIN_ID, name: "Main Admin", role: "super_admin" }).save();
-        console.log("👑 Super Admin initialized.");
-    }
-}
-
-async function checkAdmin(id) {
-    return await Admin.findOne({ telegramId: id.toString(), isActive: true });
-}
-
 // 🟢 BOT MENU
 bot.start(async (ctx) => {
-    const user = await User.findOne({ telegramId: ctx.from.id });
+    let user = await User.findOne({ telegramId: ctx.from.id });
+    if (!user) {
+        user = new User({ telegramId: ctx.from.id, firstName: ctx.from.first_name });
+        await user.save();
+    }
+    
     const welcomeText = `🎉 <b>እንኳን ወደ ሪቫ ቢንጎ በደህና መጡ!</b>\n🎉 <b>Welcome to Riva Bingo!</b>\n\n📱 ስልክ ቁጥርዎን ያግኙ እና <b>15 ብር</b> ቦነስ ይውሰዱ! 🎁\n👇 Share your contact and get 15 ETB Bonus!`;
 
-    if (!user || !user.phone) {
-        // Fallback to text if local logo doesn't load via URL easily
+    if (!user.phone) {
         return ctx.replyWithPhoto({ url: `${WEB_APP_URL}/logo.png` }, 
             { caption: welcomeText, parse_mode: 'HTML', reply_markup: { keyboard: [[Markup.button.contactRequest('📱 Share Contact / ስልክ ያጋሩ')]], resize_keyboard: true } }
         ).catch(() => ctx.replyWithHTML(welcomeText, Markup.keyboard([[Markup.button.contactRequest('📱 Share Contact / ስልክ ያጋሩ')]]).resize()));
@@ -99,19 +85,15 @@ bot.on('contact', async (ctx) => {
     showMainMenu(ctx);
 });
 
-async function showMainMenu(ctx) {
-    const admin = await checkAdmin(ctx.from.id);
-    let keyboard = [
-        [{ text: '🎮 Play / ጨዋታ' }, { text: '💰 Deposit / ገንዘብ ማስገባት' }],
-        [{ text: '📊 Balance / ቀሪ ሂሳብ' }, { text: '💸 Withdraw / ገንዘብ ማውጣት' }],
-        [{ text: '❓ Help / እርዳታ' }, { text: '📢 Channel / ቻናል' }]
-    ];
-    if (admin) keyboard.push([Markup.button.webApp('👨‍💻 Admin Panel', WEB_APP_URL + '/admin.html')]);
-    
-    ctx.replyWithHTML(`👇 Menu`, Markup.keyboard(keyboard).resize());
+function showMainMenu(ctx) {
+    ctx.replyWithHTML(`👇 Menu`, 
+        Markup.keyboard([
+            [{ text: '🎮 Play / ጨዋታ' }, { text: '💰 Deposit / ገንዘብ ማስገባት' }],
+            [{ text: '📊 Balance / ቀሪ ሂሳብ' }, { text: '💸 Withdraw / ገንዘብ ማውጣት' }],
+            [{ text: '❓ Help / እርዳታ' }, { text: '📢 Channel / ቻናል' }]
+        ]).resize());
 }
 
-// 🟢 SIRREEFFAMA BALANCE (Total = Main + Play)
 bot.hears(['🎮 Play / ጨዋታ'], async (ctx) => {
     const user = await User.findOne({ telegramId: ctx.from.id });
     const totalBal = (user?.mainBalance || 0) + (user?.playBalance || 0);
@@ -130,41 +112,69 @@ bot.hears(['📊 Balance / ቀሪ ሂሳብ'], async (ctx) => {
     ctx.reply(`💰 Main: ${user.mainBalance} ETB\n🎁 Bonus: ${user.playBalance} ETB\n📊 Total: ${user.mainBalance + user.playBalance} ETB`);
 });
 
-// 🟢 ADMIN CALLBACKS (APPROVE / REJECT + RACE CONDITION)
+// 🟢 ADMIN COMMANDS
+bot.command('deposit', async (ctx) => {
+    if (ctx.from.id.toString() !== FINANCE_ADMIN_ID) return;
+    const args = ctx.message.text.split(' ');
+    if (args.length !== 3) return ctx.reply("Usage: /deposit [User_ID] [Amount]");
+    let user = await User.findOne({ telegramId: args[1] });
+    if (user) { user.mainBalance += parseInt(args[2]); await user.save(); ctx.reply(`✅ Added ${args[2]} ETB to ${user.firstName}`); }
+});
+
+bot.command('withdraw', async (ctx) => {
+    if (ctx.from.id.toString() !== FINANCE_ADMIN_ID) return;
+    const args = ctx.message.text.split(' ');
+    if (args.length !== 3) return ctx.reply("Usage: /withdraw [User_ID] [Amount]");
+    let user = await User.findOne({ telegramId: args[1] });
+    if (user) { user.mainBalance -= parseInt(args[2]); await user.save(); ctx.reply(`✅ Removed ${args[2]} ETB from ${user.firstName}`); }
+});
+
+bot.command('setdeposit', async (ctx) => {
+    if (ctx.from.id.toString() !== SUPER_ADMIN_ID) return ctx.reply("⛔ Unauthorized!");
+    const args = ctx.message.text.split(' ');
+    if (args.length < 3) return ctx.reply("Usage: /setdeposit [Account_Number] [Account_Name]");
+    await Setting.findOneAndUpdate({ key: 'deposit_account' }, { value: args[1] }, { upsert: true });
+    await Setting.findOneAndUpdate({ key: 'deposit_name' }, { value: args.slice(2).join(' ') }, { upsert: true });
+    ctx.reply(`✅ Deposit Account Updated!`);
+});
+
+// 🟢 CALLBACKS (RACE CONDITION)
 bot.action(/process_(approve|reject)_(.+)/, async (ctx) => {
-    const admin = await checkAdmin(ctx.from.id);
-    if (!admin) return ctx.answerCbQuery("⛔ Unauthorized!");
+    if (ctx.from.id.toString() !== FINANCE_ADMIN_ID && ctx.from.id.toString() !== SUPER_ADMIN_ID) {
+        return ctx.answerCbQuery("⛔ Unauthorized!");
+    }
 
     const action = ctx.match[1];
     const txId = ctx.match[2];
 
-    // Atomic update to prevent double processing
     const tx = await Transaction.findOneAndUpdate(
         { _id: txId, status: 'pending' }, 
-        { $set: { status: action === 'approve' ? 'approved' : 'rejected', processedBy: admin.telegramId, processedByName: admin.name, processedAt: new Date() } },
+        { $set: { status: action === 'approve' ? 'approved' : 'rejected', processedBy: ctx.from.id.toString(), processedAt: new Date() } },
         { new: true }
     );
 
-    if (!tx) return ctx.answerCbQuery("⚠️ This transaction has already been processed by another administrator.", { show_alert: true });
+    if (!tx) return ctx.answerCbQuery("⚠️ Already processed!", { show_alert: true });
 
     const user = await User.findOne({ telegramId: tx.userId });
     if (user) {
-        tx.prevBalance = user.mainBalance;
         if (action === 'approve') {
             if (tx.type === 'deposit') user.mainBalance += tx.amount;
             if (tx.type === 'withdraw') user.mainBalance -= tx.amount;
         }
-        tx.newBalance = user.mainBalance;
         await user.save();
-        await tx.save();
 
         const msg = action === 'approve' ? "✅ Your request is approved" : "❌ Your request is rejected";
         bot.telegram.sendMessage(tx.userId, msg).catch(()=>{});
     }
 
-    ctx.editMessageText(`${action === 'approve' ? '✅ APPROVED' : '❌ REJECTED'}\nBy: ${admin.name}`, { parse_mode: 'HTML' });
+    ctx.editMessageText(`${action === 'approve' ? '✅ APPROVED' : '❌ REJECTED'}`, { parse_mode: 'HTML' });
     ctx.answerCbQuery("Processed!");
 });
+
+bot.launch().catch(err => console.error("Bot Error:", err));
+
+// 🟢 STATIC FILES (Rakkoo Cannot GET / Furuuf)
+app.use(express.static('public'));
 
 // 🟢 GAME LOGIC
 let roomState = { players: 0, timer: 40, isGameRunning: false, calledNumbers: [], globalSelectedCards: [] };
@@ -224,13 +234,11 @@ function startGameRound() {
     }, 3000); 
 }
 
-// 🟢 SOCKET CONNECTIONS
 io.on('connection', (socket) => {
     roomState.players++; updateRoomStats(); io.emit('update_global_cards', roomState.globalSelectedCards);
     if (roomState.isGameRunning) socket.emit('late_joiner'); else socket.emit('timer_update', roomState.timer);
     checkTimer();
 
-    // --- GAME EVENTS ---
     socket.on('get_user_data', async (userId) => {
         const user = await User.findOne({ telegramId: userId });
         if (user) socket.emit('user_data_update', { main: user.mainBalance, play: user.playBalance });
@@ -241,7 +249,6 @@ io.on('connection', (socket) => {
         socket.emit('deposit_info', { account: acc?acc.value:"0918195785", name: name?name.value:"Hailemichael" });
     });
     
-    // 🟢 BALANCE SIRREEFFAMA: Total irraa hir'isuu (Bonus dursa)
     socket.on('card_selected', async (data) => {
         const { cardId, allSelected, userId, userName } = data;
         socket.userId = userId; socket.userName = userName;
@@ -273,7 +280,7 @@ io.on('connection', (socket) => {
         if(userId) { 
             const u = await User.findOne({ telegramId: userId }); 
             if(u) { 
-                u.playBalance += 10; // Deebisuu bonus irratti
+                u.playBalance += 10; 
                 await u.save(); 
                 socket.emit('balance_update', { main: u.mainBalance, play: u.playBalance }); 
             } 
@@ -291,47 +298,12 @@ io.on('connection', (socket) => {
         const msg = `🔔 <b>NEW TRANSACTION</b>\n\n👤 User: ${userName} (ID: <code>${userId}</code>)\n💰 Type: ${type.toUpperCase()}\n💵 Amount: ${amount} ETB\n🏦 Method: ${method}\n📝 Details: ${details}`;
         const kb = Markup.inlineKeyboard([[Markup.button.callback('✅ Approve', `process_approve_${tx._id}`), Markup.button.callback('❌ Reject', `process_reject_${tx._id}`)]]);
         
-        const admins = await Admin.find({ isActive: true });
-        admins.forEach(a => bot.telegram.sendMessage(a.telegramId, msg, { parse_mode: 'HTML', reply_markup: kb.reply_markup }).catch(()=>{}));
+        bot.telegram.sendMessage(FINANCE_ADMIN_ID, msg, { parse_mode: 'HTML', reply_markup: kb.reply_markup }).catch(()=>{});
         socket.emit('tx_submitted');
     });
 
     socket.on('get_history', async (userId) => {
         socket.emit('history_data', await Transaction.find({ userId }).sort({ date: -1 }).limit(10));
-    });
-
-    // --- ADMIN PANEL EVENTS ---
-    socket.on('admin_get_data', async (adminId) => {
-        const admin = await checkAdmin(adminId);
-        if (!admin) return socket.emit('admin_unauthorized');
-        socket.emit('admin_identity', { name: admin.name, role: admin.role });
-
-        if(admin.role === 'super_admin') {
-            const players = await User.find();
-            const txs = await Transaction.find().sort({ date: -1 }).limit(50);
-            const subAdmins = await Admin.find({ role: 'sub_admin' });
-            socket.emit('admin_dashboard_data', { players, txs, subAdmins });
-        } else {
-            const txs = await Transaction.find({ status: 'pending' }).sort({ date: -1 });
-            socket.emit('admin_sub_data', { txs });
-        }
-    });
-
-    socket.on('admin_add_sub', async (data) => {
-        const admin = await checkAdmin(data.adminId);
-        if (!admin || admin.role !== 'super_admin') return;
-        let newSub = await Admin.findOne({ telegramId: data.targetId });
-        if(newSub) { newSub.isActive = true; newSub.name = data.name; await newSub.save(); } 
-        else { newSub = new Admin({ telegramId: data.targetId, name: data.name, role: 'sub_admin' }); await newSub.save(); }
-        bot.telegram.sendMessage(data.targetId, "🎉 You are now a Sub-Admin for Riva Bingo!").catch(()=>{});
-        socket.emit('admin_reload');
-    });
-
-    socket.on('admin_remove_sub', async (data) => {
-        const admin = await checkAdmin(data.adminId);
-        if (!admin || admin.role !== 'super_admin') return;
-        await Admin.findOneAndUpdate({ telegramId: data.targetId }, { isActive: false });
-        socket.emit('admin_reload');
     });
 
     socket.on('disconnect', () => { roomState.players--; updateRoomStats(); checkTimer(); });
