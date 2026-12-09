@@ -63,24 +63,31 @@ const Transaction = mongoose.model('Transaction', TxSchema);
 const SettingSchema = new mongoose.Schema({ key: String, value: String });
 const Setting = mongoose.model('Setting', SettingSchema);
 
-// 🟢 SUPER ADMIN INITIALIZATION
+// 🟢 INIT SUPER ADMIN
 async function initSuperAdmin() {
     if (INITIAL_SUPER_ADMIN_ID === "YOUR_ID_HERE") return console.log("⚠️ INITIAL_SUPER_ADMIN_ID is missing!");
-    
-    const existing = await Admin.findOne({ role: 'super_admin' });
+    const existing = await Admin.findOne({ telegramId: INITIAL_SUPER_ADMIN_ID });
     if (!existing) {
         await new Admin({ telegramId: INITIAL_SUPER_ADMIN_ID, name: "Main Admin", role: "super_admin", isActive: true }).save();
         console.log("👑 Super Admin initialized.");
     } else {
-        // Yeroo hunda isActive ta'uu mirkaneessi
+        existing.role = 'super_admin';
         existing.isActive = true;
         await existing.save();
+        console.log("👑 Super Admin verified.");
     }
 }
 
 async function checkAdmin(id) {
     if (!id) return null;
-    return await Admin.findOne({ telegramId: id.toString(), isActive: true });
+    const searchId = id.toString();
+    const admin = await Admin.findOne({ telegramId: searchId });
+    
+    // 🟢 LOGS FOR DEBUGGING
+    console.log(`[CHECK ADMIN] ID: ${searchId} | Found: ${admin ? admin.name : 'NO'} | Active: ${admin ? admin.isActive : 'NO'}`);
+    
+    if (admin && admin.isActive) return admin;
+    return null;
 }
 
 // 🟢 BOT MENU
@@ -98,7 +105,7 @@ bot.start(async (ctx) => {
             { caption: welcomeText, parse_mode: 'HTML', reply_markup: { keyboard: [[Markup.button.contactRequest('📱 Share Contact / ስልክ ያጋሩ')]], resize_keyboard: true } }
         ).catch(() => ctx.replyWithHTML(welcomeText, Markup.keyboard([[Markup.button.contactRequest('📱 Share Contact / ስልክ ያጋሩ')]]).resize()));
     }
-    showMainMenu(ctx);
+    await showMainMenu(ctx);
 });
 
 bot.on('contact', async (ctx) => {
@@ -107,7 +114,21 @@ bot.on('contact', async (ctx) => {
     user.phone = ctx.message.contact.phone_number;
     await user.save();
     ctx.reply(`✅ Phone saved: ${user.phone}`);
-    showMainMenu(ctx);
+    await showMainMenu(ctx);
+});
+
+// 🟢 FORCE ADMIN COMMAND (Yoo rakkoon jiraate)
+bot.command('forceadmin', async (ctx) => {
+    const adminId = ctx.from.id.toString();
+    let existing = await Admin.findOne({ telegramId: adminId });
+    if (existing) {
+        existing.role = 'super_admin';
+        existing.isActive = true;
+        await existing.save();
+    } else {
+        await new Admin({ telegramId: adminId, name: ctx.from.first_name, role: 'super_admin', isActive: true }).save();
+    }
+    ctx.reply("✅ You are now Super Admin! Please type /start.");
 });
 
 async function showMainMenu(ctx) {
@@ -117,7 +138,12 @@ async function showMainMenu(ctx) {
         [{ text: '📊 Balance / ቀሪ ሂሳብ' }, { text: '💸 Withdraw / ገንዘብ ማውጣት' }],
         [{ text: '❓ Help / እርዳታ' }, { text: '📢 Channel / ቻናል' }]
     ];
-    if (admin) keyboard.push([Markup.button.webApp('👨‍💻 Admin Panel', WEB_APP_URL + '/admin.html')]);
+    
+    if (admin) {
+        keyboard.push([Markup.button.webApp('👨‍💻 Admin Panel', WEB_APP_URL + '/admin.html')]);
+    } else {
+        console.log("Admin button NOT added because checkAdmin returned null.");
+    }
     
     ctx.replyWithHTML(`👇 Menu`, Markup.keyboard(keyboard).resize());
 }
@@ -125,7 +151,6 @@ async function showMainMenu(ctx) {
 bot.hears(['🎮 Play / ጨዋታ'], async (ctx) => {
     const user = await User.findOne({ telegramId: ctx.from.id });
     const totalBal = (user?.mainBalance || 0) + (user?.playBalance || 0);
-    
     ctx.replyWithHTML(`🎮 <b>Start Game / ጨዋታ ለመጀመር</b>\n💰 <b>Balance:</b> ${totalBal} ETB\n\n👉 Stake: 10 ETB`,
         Markup.inlineKeyboard([[Markup.button.webApp('🎮 OPEN GAME', WEB_APP_URL)]]));
 });
@@ -139,39 +164,8 @@ bot.hears(['📊 Balance / ቀሪ ሂሳብ'], async (ctx) => {
     if(!user) return;
     ctx.reply(`💰 Main: ${user.mainBalance} ETB\n🎁 Bonus: ${user.playBalance} ETB\n📊 Total: ${user.mainBalance + user.playBalance} ETB`);
 });
-// 🟢 DEBUG COMMAND: Force yourself to be Admin
-bot.command('forceadmin', async (ctx) => {
-    const adminId = ctx.from.id.toString();
-    let existing = await Admin.findOne({ telegramId: adminId });
-    
-    if (existing) {
-        existing.role = 'super_admin';
-        existing.isActive = true;
-        await existing.save();
-    } else {
-        await new Admin({ telegramId: adminId, name: ctx.from.first_name, role: 'super_admin', isActive: true }).save();
-    }
-    ctx.reply("✅ You are now Super Admin! Please type /start to see the Admin Panel button.");
-});
 
-// 🟢 ADMIN COMMANDS
-bot.command('deposit', async (ctx) => {
-    if (ctx.from.id.toString() !== process.env.FINANCE_ADMIN_ID && ctx.from.id.toString() !== INITIAL_SUPER_ADMIN_ID) return;
-    const args = ctx.message.text.split(' ');
-    if (args.length !== 3) return ctx.reply("Usage: /deposit [User_ID] [Amount]");
-    let user = await User.findOne({ telegramId: args[1] });
-    if (user) { user.mainBalance += parseInt(args[2]); await user.save(); ctx.reply(`✅ Added ${args[2]} ETB to ${user.firstName}`); }
-});
-
-bot.command('withdraw', async (ctx) => {
-    if (ctx.from.id.toString() !== process.env.FINANCE_ADMIN_ID && ctx.from.id.toString() !== INITIAL_SUPER_ADMIN_ID) return;
-    const args = ctx.message.text.split(' ');
-    if (args.length !== 3) return ctx.reply("Usage: /withdraw [User_ID] [Amount]");
-    let user = await User.findOne({ telegramId: args[1] });
-    if (user) { user.mainBalance -= parseInt(args[2]); await user.save(); ctx.reply(`✅ Removed ${args[2]} ETB from ${user.firstName}`); }
-});
-
-// 🟢 CALLBACKS (RACE CONDITION)
+// 🟢 ADMIN CALLBACKS
 bot.action(/process_(approve|reject)_(.+)/, async (ctx) => {
     const admin = await checkAdmin(ctx.from.id);
     if (!admin) return ctx.answerCbQuery("⛔ Unauthorized!");
@@ -204,8 +198,6 @@ bot.action(/process_(approve|reject)_(.+)/, async (ctx) => {
 });
 
 bot.launch().catch(err => console.error("Bot Error:", err));
-
-// 🟢 STATIC FILES
 app.use(express.static('public'));
 
 // 🟢 GAME LOGIC
@@ -339,11 +331,10 @@ io.on('connection', (socket) => {
         socket.emit('history_data', await Transaction.find({ userId }).sort({ date: -1 }).limit(10));
     });
 
-    // --- ADMIN PANEL EVENTS ---
     socket.on('admin_get_data', async (adminId) => {
-        console.log("🔍 Admin checking ID:", adminId); // 🟢 LOG FOR DEBUGGING
+        console.log("🔍 Admin checking ID:", adminId); 
         const admin = await checkAdmin(adminId);
-        console.log("👤 Admin found:", admin); // 🟢 LOG FOR DEBUGGING
+        console.log("👤 Admin found:", admin); 
 
         if (!admin) return socket.emit('admin_unauthorized');
         socket.emit('admin_identity', { name: admin.name, role: admin.role });
