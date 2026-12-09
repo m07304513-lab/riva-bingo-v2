@@ -80,14 +80,8 @@ async function initSuperAdmin() {
 
 async function checkAdmin(id) {
     if (!id) return null;
-    const searchId = id.toString();
-    const admin = await Admin.findOne({ telegramId: searchId });
-    
-    // 🟢 LOGS FOR DEBUGGING
-    console.log(`[CHECK ADMIN] ID: ${searchId} | Found: ${admin ? admin.name : 'NO'} | Active: ${admin ? admin.isActive : 'NO'}`);
-    
-    if (admin && admin.isActive) return admin;
-    return null;
+    const admin = await Admin.findOne({ telegramId: id.toString(), isActive: true });
+    return admin;
 }
 
 // 🟢 BOT MENU
@@ -117,7 +111,6 @@ bot.on('contact', async (ctx) => {
     await showMainMenu(ctx);
 });
 
-// 🟢 FORCE ADMIN COMMAND (Yoo rakkoon jiraate)
 bot.command('forceadmin', async (ctx) => {
     const adminId = ctx.from.id.toString();
     let existing = await Admin.findOne({ telegramId: adminId });
@@ -140,9 +133,8 @@ async function showMainMenu(ctx) {
     ];
     
     if (admin) {
-        keyboard.push([Markup.button.webApp('👨‍💻 Admin Panel', WEB_APP_URL + '/admin.html')]);
-    } else {
-        console.log("Admin button NOT added because checkAdmin returned null.");
+        // 🟢 LINKII KEESSATTI ID KEETTIIN DARBAA (Rakkoo Access Denied Furuuf)
+        keyboard.push([Markup.button.webApp('👨‍💻 Admin Panel', `${WEB_APP_URL}/admin.html?id=${ctx.from.id}`)]);
     }
     
     ctx.replyWithHTML(`👇 Menu`, Markup.keyboard(keyboard).resize());
