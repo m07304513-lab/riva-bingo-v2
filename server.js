@@ -139,6 +139,20 @@ bot.hears(['📊 Balance / ቀሪ ሂሳብ'], async (ctx) => {
     if(!user) return;
     ctx.reply(`💰 Main: ${user.mainBalance} ETB\n🎁 Bonus: ${user.playBalance} ETB\n📊 Total: ${user.mainBalance + user.playBalance} ETB`);
 });
+// 🟢 DEBUG COMMAND: Force yourself to be Admin
+bot.command('forceadmin', async (ctx) => {
+    const adminId = ctx.from.id.toString();
+    let existing = await Admin.findOne({ telegramId: adminId });
+    
+    if (existing) {
+        existing.role = 'super_admin';
+        existing.isActive = true;
+        await existing.save();
+    } else {
+        await new Admin({ telegramId: adminId, name: ctx.from.first_name, role: 'super_admin', isActive: true }).save();
+    }
+    ctx.reply("✅ You are now Super Admin! Please type /start to see the Admin Panel button.");
+});
 
 // 🟢 ADMIN COMMANDS
 bot.command('deposit', async (ctx) => {
