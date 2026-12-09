@@ -20,23 +20,19 @@
         }
         h1, h2, h3 { font-family: 'Orbitron'; margin: 0; }
         
-        /* HEADER */
         .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 15px;}
         .role-badge { background: var(--cyan); color: #000; padding: 5px 10px; border-radius: 5px; font-weight: bold; font-size: 11px; font-family: 'Orbitron';}
         
-        /* STATS CARDS */
         .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px;}
         .stat-card { background: var(--panel); padding: 15px; border-radius: 12px; border: 1px solid var(--border); text-align: center; backdrop-filter: blur(10px);}
         .stat-card h3 { font-size: 11px; color: var(--muted); margin-bottom: 5px; text-transform: uppercase;}
         .stat-card p { font-size: 24px; color: var(--gold); font-weight: bold; margin: 0; font-family: 'Orbitron';}
         
-        /* TABLES */
         .table-container { overflow-x: auto; background: var(--panel); border-radius: 12px; padding: 10px; border: 1px solid var(--border); margin-bottom: 20px; backdrop-filter: blur(10px);}
         table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 500px;}
         th, td { padding: 10px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.05); }
         th { color: var(--cyan); font-family: 'Orbitron'; font-weight: 400; font-size: 11px;}
         
-        /* BUTTONS */
         .btn { padding: 8px 12px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 12px;}
         .btn-approve { background: var(--green); color: #000; }
         .btn-reject { background: var(--red); color: #fff; }
@@ -57,7 +53,6 @@
         <div class="role-badge" id="admin-role">Loading...</div>
     </div>
 
-    <!-- UNAUTHORIZED -->
     <div id="unauthorized" class="hidden" style="text-align:center; margin-top:50px;">
         <h3 style="color:var(--red); font-size: 24px;">⛔ Access Denied</h3>
         <p style="color: var(--muted);">You are not an administrator.</p>
@@ -101,9 +96,14 @@
         const tg = window.Telegram.WebApp;
         tg.expand();
         const socket = io();
-        const myId = tg.initDataUnsafe?.user?.id?.toString();
+        
+        // 🟢 HUBACHIISA: ID sirriitti fudhachuu
+        let myId = null;
+        try {
+            myId = tg.initDataUnsafe?.user?.id;
+            if(myId) myId = myId.toString();
+        } catch(e) { console.log(e); }
 
-        // Yeroo appiin banamu, serveriitti gaafadhu
         if (myId) {
             socket.emit('admin_get_data', myId);
         } else {
@@ -131,7 +131,6 @@
             const pendingCount = data.txs.filter(t=>t.status==='pending').length;
             document.getElementById('stat-pending').innerText = pendingCount;
 
-            // Sub-Admins Table
             const subTable = document.getElementById('subadmin-table');
             subTable.innerHTML = '<tr><th>Name</th><th>ID</th><th>Status</th><th>Action</th></tr>';
             data.subAdmins.forEach(s => {
@@ -142,7 +141,6 @@
                 </tr>`;
             });
 
-            // Transactions Table
             const txTable = document.getElementById('tx-table');
             txTable.innerHTML = '<tr><th>User</th><th>Type</th><th>Amt</th><th>Status</th><th>By</th></tr>';
             data.txs.forEach(t => {
