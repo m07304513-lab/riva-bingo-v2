@@ -55,7 +55,7 @@
 
     <div id="unauthorized" class="hidden" style="text-align:center; margin-top:50px;">
         <h3 style="color:var(--red); font-size: 24px;">⛔ Access Denied</h3>
-        <p style="color: var(--muted);">You are not an administrator.</p>
+        <p style="color: var(--muted);" id="denied-reason">You are not an administrator.</p>
     </div>
 
     <!-- MAIN ADMIN DASHBOARD -->
@@ -95,28 +95,35 @@
     <script>
         const tg = window.Telegram.WebApp;
         tg.expand();
+        tg.ready(); // 🟢 Mirkaneessi Telegram App qophaa'eera
+
         const socket = io();
         
-        // 🟢 HUBACHIISA: ID sirriitti fudhachuu
+        // 🟢 ID sirriitti fudhachuu
         let myId = null;
         try {
             myId = tg.initDataUnsafe?.user?.id;
             if(myId) myId = myId.toString();
-        } catch(e) { console.log(e); }
+        } catch(e) { console.log("TG Error:", e); }
+
+        console.log("My Telegram ID:", myId);
 
         if (myId) {
             socket.emit('admin_get_data', myId);
         } else {
             document.getElementById('unauthorized').classList.remove('hidden');
+            document.getElementById('denied-reason').innerText = "Telegram ID hin argamne. Maaloo appii Telegram keessaa deebi'ii yaali.";
             document.getElementById('admin-role').innerText = "None";
         }
 
         socket.on('admin_unauthorized', () => {
             document.getElementById('admin-role').innerText = "None";
             document.getElementById('unauthorized').classList.remove('hidden');
+            document.getElementById('denied-reason').innerText = "ID kee database keessatti Admin ta'ee hin argamne.";
         });
 
         socket.on('admin_identity', (data) => {
+            document.getElementById('unauthorized').classList.add('hidden');
             document.getElementById('admin-role').innerText = data.role.toUpperCase();
             if(data.role === 'super_admin') {
                 document.getElementById('main-dashboard').classList.remove('hidden');
