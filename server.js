@@ -44,7 +44,6 @@ const UserSchema = new mongoose.Schema({
 });
 const User = mongoose.model('User', UserSchema);
 
-// 🟢 ADMIN SCHEMA (Kun Web App Admin Panel ijaaruuf)
 const AdminSchema = new mongoose.Schema({
     telegramId: { type: String, required: true, unique: true },
     name: String,
@@ -57,7 +56,6 @@ const TxSchema = new mongoose.Schema({
     userId: String, userName: String, type: String, amount: Number, method: String, details: String,
     status: { type: String, enum: ['pending', 'approved', 'rejected'], default: 'pending' },
     processedBy: String, processedByName: String, processedAt: Date,
-    prevBalance: Number, newBalance: Number,
     date: { type: Date, default: Date.now }
 });
 const Transaction = mongoose.model('Transaction', TxSchema);
@@ -65,15 +63,23 @@ const Transaction = mongoose.model('Transaction', TxSchema);
 const SettingSchema = new mongoose.Schema({ key: String, value: String });
 const Setting = mongoose.model('Setting', SettingSchema);
 
+// 🟢 SUPER ADMIN INITIALIZATION
 async function initSuperAdmin() {
+    if (INITIAL_SUPER_ADMIN_ID === "YOUR_ID_HERE") return console.log("⚠️ INITIAL_SUPER_ADMIN_ID is missing!");
+    
     const existing = await Admin.findOne({ role: 'super_admin' });
-    if (!existing && INITIAL_SUPER_ADMIN_ID !== "YOUR_ID_HERE") {
-        await new Admin({ telegramId: INITIAL_SUPER_ADMIN_ID, name: "Main Admin", role: "super_admin" }).save();
+    if (!existing) {
+        await new Admin({ telegramId: INITIAL_SUPER_ADMIN_ID, name: "Main Admin", role: "super_admin", isActive: true }).save();
         console.log("👑 Super Admin initialized.");
+    } else {
+        // Yeroo hunda isActive ta'uu mirkaneessi
+        existing.isActive = true;
+        await existing.save();
     }
 }
 
 async function checkAdmin(id) {
+    if (!id) return null;
     return await Admin.findOne({ telegramId: id.toString(), isActive: true });
 }
 
@@ -134,9 +140,9 @@ bot.hears(['📊 Balance / ቀሪ ሂሳብ'], async (ctx) => {
     ctx.reply(`💰 Main: ${user.mainBalance} ETB\n🎁 Bonus: ${user.playBalance} ETB\n📊 Total: ${user.mainBalance + user.playBalance} ETB`);
 });
 
-// 🟢 ADMIN COMMANDS (Karaa Bot)
+// 🟢 ADMIN COMMANDS
 bot.command('deposit', async (ctx) => {
-    if (ctx.from.id.toString() !== process.env.FINANCE_ADMIN_ID && ctx.from.id.toString() !== process.env.SUPER_ADMIN_ID) return;
+    if (ctx.from.id.toString() !== process.env.FINANCE_ADMIN_ID && ctx.from.id.toString() !== INITIAL_SUPER_ADMIN_ID) return;
     const args = ctx.message.text.split(' ');
     if (args.length !== 3) return ctx.reply("Usage: /deposit [User_ID] [Amount]");
     let user = await User.findOne({ telegramId: args[1] });
@@ -144,7 +150,7 @@ bot.command('deposit', async (ctx) => {
 });
 
 bot.command('withdraw', async (ctx) => {
-    if (ctx.from.id.toString() !== process.env.FINANCE_ADMIN_ID && ctx.from.id.toString() !== process.env.SUPER_ADMIN_ID) return;
+    if (ctx.from.id.toString() !== process.env.FINANCE_ADMIN_ID && ctx.from.id.toString() !== INITIAL_SUPER_ADMIN_ID) return;
     const args = ctx.message.text.split(' ');
     if (args.length !== 3) return ctx.reply("Usage: /withdraw [User_ID] [Amount]");
     let user = await User.findOne({ telegramId: args[1] });
@@ -169,14 +175,11 @@ bot.action(/process_(approve|reject)_(.+)/, async (ctx) => {
 
     const user = await User.findOne({ telegramId: tx.userId });
     if (user) {
-        tx.prevBalance = user.mainBalance;
         if (action === 'approve') {
             if (tx.type === 'deposit') user.mainBalance += tx.amount;
             if (tx.type === 'withdraw') user.mainBalance -= tx.amount;
         }
-        tx.newBalance = user.mainBalance;
         await user.save();
-        await tx.save();
 
         const msg = action === 'approve' ? "✅ Your request is approved" : "❌ Your request is rejected";
         bot.telegram.sendMessage(tx.userId, msg).catch(()=>{});
@@ -322,9 +325,12 @@ io.on('connection', (socket) => {
         socket.emit('history_data', await Transaction.find({ userId }).sort({ date: -1 }).limit(10));
     });
 
-    // --- ADMIN WEB APP EVENTS ---
+    // --- ADMIN PANEL EVENTS ---
     socket.on('admin_get_data', async (adminId) => {
+        console.log("🔍 Admin checking ID:", adminId); // 🟢 LOG FOR DEBUGGING
         const admin = await checkAdmin(adminId);
+        console.log("👤 Admin found:", admin); // 🟢 LOG FOR DEBUGGING
+
         if (!admin) return socket.emit('admin_unauthorized');
         socket.emit('admin_identity', { name: admin.name, role: admin.role });
 
