@@ -95,18 +95,23 @@
     <script>
         const tg = window.Telegram.WebApp;
         tg.expand();
-        tg.ready(); // 🟢 Mirkaneessi Telegram App qophaa'eera
 
         const socket = io();
         
-        // 🟢 ID sirriitti fudhachuu
+        // 🟢 ID SIRRII FUDHACHUU (URL irraa dursa ilaala)
         let myId = null;
-        try {
-            myId = tg.initDataUnsafe?.user?.id;
-            if(myId) myId = myId.toString();
-        } catch(e) { console.log("TG Error:", e); }
+        const urlParams = new URLSearchParams(window.location.search);
+        
+        if (urlParams.has('id')) {
+            myId = urlParams.get('id');
+        } else {
+            try {
+                myId = tg.initDataUnsafe?.user?.id;
+                if(myId) myId = myId.toString();
+            } catch(e) { console.log("TG Error:", e); }
+        }
 
-        console.log("My Telegram ID:", myId);
+        console.log("Admin ID being used:", myId);
 
         if (myId) {
             socket.emit('admin_get_data', myId);
