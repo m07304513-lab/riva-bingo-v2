@@ -13,8 +13,8 @@
         body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', sans-serif; margin: 0; padding: 0; padding-bottom: 60px; }
         h1, h2, h3 { font-family: 'Orbitron'; margin: 0; }
         
-        .tabs { display: flex; background: var(--panel); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; backdrop-filter: blur(10px);}
-        .tab { flex: 1; padding: 12px 0; text-align: center; font-size: 11px; font-weight: bold; color: var(--muted); cursor: pointer; font-family: 'Orbitron'; border-bottom: 2px solid transparent;}
+        .tabs { display: flex; background: var(--panel); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; backdrop-filter: blur(10px); overflow-x: auto;}
+        .tab { flex: 1; padding: 12px; text-align: center; font-size: 11px; font-weight: bold; color: var(--muted); cursor: pointer; font-family: 'Orbitron'; border-bottom: 2px solid transparent; white-space: nowrap;}
         .tab.active { color: var(--cyan); border-bottom-color: var(--cyan); background: rgba(0, 229, 255, 0.05);}
 
         .content { padding: 15px; }
@@ -35,9 +35,9 @@
         
         .form-group { margin-bottom: 10px; }
         .form-group label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 5px;}
-        .form-group input, .form-group select { width: 100%; padding: 10px; background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 6px; color: white; font-family: inherit; outline: none;}
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px; background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 6px; color: white; font-family: inherit; outline: none;}
         .btn { padding: 10px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; width: 100%; font-size: 13px; margin-bottom: 10px;}
-        .btn-primary { background: var(--cyan); color: #000; } .btn-danger { background: var(--red); color: #fff; }
+        .btn-primary { background: var(--cyan); color: #000; } .btn-danger { background: var(--red); color: #fff; } .btn-gold { background: var(--gold); color: #000; }
         
         .section-title { color: var(--gold); margin: 15px 0 10px 0; font-size: 14px; font-family: 'Orbitron'; border-bottom: 1px solid rgba(255,202,40,0.3); padding-bottom: 5px;}
         .status-approved { color: var(--green); font-weight: bold; } .status-rejected { color: var(--red); font-weight: bold; } .status-pending { color: var(--gold); font-weight: bold; }
@@ -50,10 +50,12 @@
         <div class="tab active" onclick="switchPage('dashboard', this)">📊 Dash</div>
         <div class="tab" onclick="switchPage('txs', this)">💸 Txs</div>
         <div class="tab" onclick="switchPage('players', this)">👥 Players</div>
+        <div class="tab" onclick="switchPage('tasks', this)">🎁 Tasks</div>
         <div class="tab" onclick="switchPage('settings', this)">⚙️ Settings</div>
     </div>
 
     <div class="content">
+        <!-- DASHBOARD -->
         <div id="page-dashboard" class="page active">
             <div class="stats-grid">
                 <div class="stat-card cyan"><h3>Total Players</h3><p id="stat-players">0</p></div>
@@ -74,6 +76,7 @@
             </div>
         </div>
 
+        <!-- TRANSACTIONS -->
         <div id="page-txs" class="page">
             <h3 class="section-title">All Transactions (Last 100)</h3>
             <div class="table-container">
@@ -81,6 +84,7 @@
             </div>
         </div>
 
+        <!-- PLAYERS -->
         <div id="page-players" class="page">
             <h3 class="section-title">Search Player</h3>
             <div class="form-group"><input type="text" id="search-query" placeholder="Enter ID, Name, or Phone..."></div>
@@ -96,9 +100,22 @@
             <div class="form-group"><label>Player ID</label><input type="text" id="bonus-id"></div>
             <div class="form-group"><label>Amount</label><input type="number" id="bonus-amount"></div>
             <div class="form-group"><label>Type</label><select id="bonus-type"><option value="true">Bonus (Play)</option><option value="false">Main</option></select></div>
-            <button class="btn btn-primary" onclick="giveBonus()">💰 Apply</button>
+            <button class="btn btn-gold" onclick="giveBonus()">💰 Apply</button>
         </div>
 
+        <!-- TASKS & BROADCAST -->
+        <div id="page-tasks" class="page">
+            <h3 class="section-title">Create Reward Task</h3>
+            <div class="form-group"><label>Task Title</label><input type="text" id="task-title" placeholder="e.g. Deposit 50 ETB"></div>
+            <div class="form-group"><label>Reward (ETB)</label><input type="number" id="task-reward" placeholder="10"></div>
+            <button class="btn btn-primary" onclick="createTask()">+ Create Task</button>
+
+            <h3 class="section-title">Broadcast Message</h3>
+            <div class="form-group"><textarea id="broadcast-msg" rows="3" placeholder="Message to all users..."></textarea></div>
+            <button class="btn btn-gold" onclick="sendBroadcast()">📢 Send Broadcast</button>
+        </div>
+
+        <!-- SETTINGS -->
         <div id="page-settings" class="page">
             <h3 class="section-title">Deposit Account</h3>
             <div class="form-group"><label>Account Number</label><input type="text" id="set-account"></div>
@@ -135,7 +152,7 @@
 
             const subTable = document.getElementById('subadmin-table');
             subTable.innerHTML = '<tr><th>Name</th><th>ID</th><th>Action</th></tr>';
-            data.subAdmins.forEach(s => { subTable.innerHTML += `<tr><td>${s.name}</td><td>${s.telegramId}</td><td>${s.isActive ? `<button class="btn btn-danger" onclick="removeSub('${s.telegramId}')">Remove</button>` : 'Inactive'}</td></tr>`; });
+            data.subAdmins.forEach(s => { subTable.innerHTML += `<tr><td>${s.name}</td><td>${s.telegramId}</td><td>${s.isActive ? `<button class="btn btn-danger" style="padding:5px; font-size:10px;" onclick="removeSub('${s.telegramId}')">Remove</button>` : 'Inactive'}</td></tr>`; });
 
             document.getElementById('set-account').value = data.settings.account;
             document.getElementById('set-name').value = data.settings.name;
@@ -149,8 +166,7 @@
 
         function searchPlayer() {
             const q = document.getElementById('search-query').value;
-            if(!q) return;
-            socket.emit('admin_search_player', { adminId: myId, query: q });
+            if(q) socket.emit('admin_search_player', { adminId: myId, query: q });
         }
 
         socket.on('admin_search_results', (players) => {
@@ -164,8 +180,18 @@
             const id = document.getElementById('bonus-id').value;
             const amount = document.getElementById('bonus-amount').value;
             const isBonus = document.getElementById('bonus-type').value === 'true';
-            if(!id || !amount) return alert("Fill all fields");
-            socket.emit('admin_give_bonus', { adminId: myId, targetId: id, amount: amount, isBonus: isBonus });
+            if(id && amount) socket.emit('admin_give_bonus', { adminId: myId, targetId: id, amount: amount, isBonus: isBonus });
+        }
+
+        function createTask() {
+            const title = document.getElementById('task-title').value;
+            const reward = document.getElementById('task-reward').value;
+            if(title && reward) socket.emit('admin_create_task', { adminId: myId, title, reward });
+        }
+
+        function sendBroadcast() {
+            const msg = document.getElementById('broadcast-msg').value;
+            if(msg) socket.emit('admin_broadcast', { adminId: myId, msg });
         }
 
         function saveSettings() {
@@ -178,11 +204,9 @@
             let id = prompt("Enter Telegram ID:"); let name = prompt("Enter Name:");
             if(id && name) socket.emit('admin_add_sub', { adminId: myId, targetId: id, name: name });
         }
-        function removeSub(id) {
-            if(confirm("Remove this Sub-Admin?")) socket.emit('admin_remove_sub', { adminId: myId, targetId: id });
-        }
+        function removeSub(id) { if(confirm("Remove this Sub-Admin?")) socket.emit('admin_remove_sub', { adminId: myId, targetId: id }); }
 
-        socket.on('admin_action_msg', (msg) => alert(msg));
+        socket.on('admin_action_msg', (msg) => { alert(msg); socket.emit('admin_get_dashboard', myId); });
         socket.on('admin_unauthorized', () => document.body.innerHTML = "<h1 style='text-align:center; color:red;'>Access Denied</h1>");
     </script>
 </body>
