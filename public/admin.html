@@ -8,19 +8,11 @@
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
-        :root { 
-            --bg: #0a0914; --panel: rgba(21, 18, 43, 0.8); --border: rgba(255, 255, 255, 0.1); 
-            --cyan: #00e5ff; --gold: #ffca28; --red: #ff1744; --green: #76ff03; --text: #ffffff; --muted: #8b8b9f;
-        }
+        :root { --bg: #0a0914; --panel: rgba(21, 18, 43, 0.8); --border: rgba(255, 255, 255, 0.1); --cyan: #00e5ff; --gold: #ffca28; --red: #ff1744; --green: #76ff03; --text: #ffffff; --muted: #8b8b9f; }
         * { box-sizing: border-box; }
-        body { 
-            background: var(--bg); color: var(--text); font-family: 'Segoe UI', sans-serif; 
-            margin: 0; padding: 0; padding-bottom: 60px;
-            background-image: radial-gradient(circle at 15% 50%, rgba(0, 229, 255, 0.05), transparent 25%), radial-gradient(circle at 85% 30%, rgba(213, 0, 249, 0.05), transparent 25%);
-        }
+        body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', sans-serif; margin: 0; padding: 0; padding-bottom: 60px; }
         h1, h2, h3 { font-family: 'Orbitron'; margin: 0; }
         
-        /* TABS NAVIGATION */
         .tabs { display: flex; background: var(--panel); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; backdrop-filter: blur(10px);}
         .tab { flex: 1; padding: 12px 0; text-align: center; font-size: 11px; font-weight: bold; color: var(--muted); cursor: pointer; font-family: 'Orbitron'; border-bottom: 2px solid transparent;}
         .tab.active { color: var(--cyan); border-bottom-color: var(--cyan); background: rgba(0, 229, 255, 0.05);}
@@ -30,43 +22,30 @@
         .page.active { display: block; animation: fadeIn 0.3s ease; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
 
-        /* STATS CARDS */
         .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px;}
         .stat-card { background: var(--panel); padding: 15px; border-radius: 12px; border: 1px solid var(--border); text-align: center; backdrop-filter: blur(10px);}
         .stat-card h3 { font-size: 10px; color: var(--muted); margin-bottom: 5px; text-transform: uppercase;}
         .stat-card p { font-size: 22px; color: var(--gold); font-weight: bold; margin: 0; font-family: 'Orbitron';}
-        .stat-card.cyan p { color: var(--cyan); }
-        .stat-card.green p { color: var(--green); }
-        .stat-card.red p { color: var(--red); }
+        .stat-card.cyan p { color: var(--cyan); } .stat-card.green p { color: var(--green); } .stat-card.red p { color: var(--red); }
 
-        /* TABLES & LISTS */
         .table-container { overflow-x: auto; background: var(--panel); border-radius: 12px; padding: 10px; border: 1px solid var(--border); margin-bottom: 15px; backdrop-filter: blur(10px);}
         table { width: 100%; border-collapse: collapse; font-size: 11px; min-width: 400px;}
         th, td { padding: 10px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.05); }
         th { color: var(--cyan); font-family: 'Orbitron'; font-weight: 400; font-size: 10px;}
         
-        /* FORMS */
         .form-group { margin-bottom: 10px; }
         .form-group label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 5px;}
         .form-group input, .form-group select { width: 100%; padding: 10px; background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 6px; color: white; font-family: inherit; outline: none;}
-        .form-group input:focus { border-color: var(--cyan); }
-        
         .btn { padding: 10px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; width: 100%; font-size: 13px; margin-bottom: 10px;}
-        .btn-primary { background: var(--cyan); color: #000; }
-        .btn-danger { background: var(--red); color: #fff; }
-        .btn-gold { background: var(--gold); color: #000; }
+        .btn-primary { background: var(--cyan); color: #000; } .btn-danger { background: var(--red); color: #fff; }
         
         .section-title { color: var(--gold); margin: 15px 0 10px 0; font-size: 14px; font-family: 'Orbitron'; border-bottom: 1px solid rgba(255,202,40,0.3); padding-bottom: 5px;}
-        
-        .status-approved { color: var(--green); font-weight: bold; }
-        .status-rejected { color: var(--red); font-weight: bold; }
-        .status-pending { color: var(--gold); font-weight: bold; }
+        .status-approved { color: var(--green); font-weight: bold; } .status-rejected { color: var(--red); font-weight: bold; } .status-pending { color: var(--gold); font-weight: bold; }
         .hidden { display: none !important; }
     </style>
 </head>
 <body>
     
-    <!-- TABS -->
     <div class="tabs">
         <div class="tab active" onclick="switchPage('dashboard', this)">📊 Dash</div>
         <div class="tab" onclick="switchPage('txs', this)">💸 Txs</div>
@@ -75,106 +54,67 @@
     </div>
 
     <div class="content">
-        <!-- 🟢 PAGE 1: DASHBOARD -->
         <div id="page-dashboard" class="page active">
             <div class="stats-grid">
                 <div class="stat-card cyan"><h3>Total Players</h3><p id="stat-players">0</p></div>
                 <div class="stat-card red"><h3>Pending Txs</h3><p id="stat-pending">0</p></div>
-                <div class="stat-card green"><h3>Total Deposit</h3><p id="stat-deposit">0 ETB</p></div>
-                <div class="stat-card"><h3>Total Withdraw</h3><p id="stat-withdraw">0 ETB</p></div>
+                <div class="stat-card green"><h3>Deposit</h3><p id="stat-deposit">0 ETB</p></div>
+                <div class="stat-card"><h3>Withdraw</h3><p id="stat-withdraw">0 ETB</p></div>
             </div>
 
             <h3 class="section-title">Recent Transactions</h3>
             <div class="table-container">
-                <table id="recent-tx-table">
-                    <tr><th>User</th><th>Type</th><th>Amt</th><th>Status</th></tr>
-                </table>
+                <table id="recent-tx-table"><tr><th>User</th><th>Type</th><th>Amt</th><th>Status</th></tr></table>
             </div>
 
             <h3 class="section-title">Sub-Admins</h3>
             <button class="btn btn-primary" onclick="addSubAdmin()">+ Add Sub-Admin</button>
             <div class="table-container">
-                <table id="subadmin-table">
-                    <tr><th>Name</th><th>ID</th><th>Action</th></tr>
-                </table>
+                <table id="subadmin-table"><tr><th>Name</th><th>ID</th><th>Action</th></tr></table>
             </div>
         </div>
 
-        <!-- 🟢 PAGE 2: TRANSACTIONS -->
         <div id="page-txs" class="page">
             <h3 class="section-title">All Transactions (Last 100)</h3>
             <div class="table-container">
-                <table id="all-tx-table">
-                    <tr><th>User</th><th>Type</th><th>Amt</th><th>Status</th></tr>
-                </table>
+                <table id="all-tx-table"><tr><th>User</th><th>Type</th><th>Amt</th><th>Status</th></tr></table>
             </div>
         </div>
 
-        <!-- 🟢 PAGE 3: PLAYERS MANAGEMENT -->
         <div id="page-players" class="page">
             <h3 class="section-title">Search Player</h3>
-            <div class="form-group">
-                <input type="text" id="search-query" placeholder="Enter ID or Name...">
-            </div>
+            <div class="form-group"><input type="text" id="search-query" placeholder="Enter ID, Name, or Phone..."></div>
             <button class="btn btn-primary" onclick="searchPlayer()">🔍 Search</button>
             
             <div id="search-results" class="hidden">
-                <h3 class="section-title">Results</h3>
                 <div class="table-container">
-                    <table id="search-table">
-                        <tr><th>Name</th><th>ID</th><th>Main</th><th>Play</th></tr>
-                    </table>
+                    <table id="search-table"><tr><th>Name</th><th>ID/Phone</th><th>Main</th><th>Play</th></tr></table>
                 </div>
             </div>
 
-            <h3 class="section-title">Give Bonus / Adjust Balance</h3>
-            <div class="form-group">
-                <label>Player ID</label>
-                <input type="text" id="bonus-id" placeholder="Telegram ID">
-            </div>
-            <div class="form-group">
-                <label>Amount (ETB)</label>
-                <input type="number" id="bonus-amount" placeholder="e.g. 50">
-            </div>
-            <div class="form-group">
-                <label>Type</label>
-                <select id="bonus-type">
-                    <option value="true">Add to Bonus (Play)</option>
-                    <option value="false">Add to Main (Withdrawable)</option>
-                </select>
-            </div>
-            <button class="btn btn-gold" onclick="giveBonus()">💰 Apply</button>
+            <h3 class="section-title">Give Bonus</h3>
+            <div class="form-group"><label>Player ID</label><input type="text" id="bonus-id"></div>
+            <div class="form-group"><label>Amount</label><input type="number" id="bonus-amount"></div>
+            <div class="form-group"><label>Type</label><select id="bonus-type"><option value="true">Bonus (Play)</option><option value="false">Main</option></select></div>
+            <button class="btn btn-primary" onclick="giveBonus()">💰 Apply</button>
         </div>
 
-        <!-- 🟢 PAGE 4: SETTINGS -->
         <div id="page-settings" class="page">
-            <h3 class="section-title">Deposit Account Settings</h3>
-            <div class="form-group">
-                <label>Account Number</label>
-                <input type="text" id="set-account" placeholder="e.g. 0918195785">
-            </div>
-            <div class="form-group">
-                <label>Account Holder Name</label>
-                <input type="text" id="set-name" placeholder="e.g. Hailemichael Zemene">
-            </div>
-            <button class="btn btn-primary" onclick="saveSettings()">💾 Save Settings</button>
+            <h3 class="section-title">Deposit Account</h3>
+            <div class="form-group"><label>Account Number</label><input type="text" id="set-account"></div>
+            <div class="form-group"><label>Account Name</label><input type="text" id="set-name"></div>
+            <button class="btn btn-primary" onclick="saveSettings()">💾 Save</button>
         </div>
     </div>
 
     <script>
-        const tg = window.Telegram.WebApp;
-        tg.expand();
+        const tg = window.Telegram.WebApp; tg.expand();
         const socket = io();
-        
-        let myId = null;
-        const urlParams = new URLSearchParams(window.location.search);
-        if (urlParams.has('id')) myId = urlParams.get('id');
-        else myId = tg.initDataUnsafe?.user?.id?.toString();
+        let myId = new URLSearchParams(window.location.search).get('id') || tg.initDataUnsafe?.user?.id?.toString();
 
         if (myId) socket.emit('admin_get_dashboard', myId);
-        else document.body.innerHTML = "<h1 style='text-align:center; margin-top:50px; color:red;'>Access Denied</h1>";
+        else document.body.innerHTML = "<h1 style='text-align:center; color:red;'>Access Denied</h1>";
 
-        // TABS
         function switchPage(pageId, el) {
             document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
             document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
@@ -183,7 +123,6 @@
             if(pageId === 'txs') socket.emit('admin_get_all_txs', myId);
         }
 
-        // 🟢 MAIN DASHBOARD DATA
         socket.on('admin_main_dashboard', (data) => {
             document.getElementById('stat-players').innerText = data.stats.totalPlayers;
             document.getElementById('stat-pending').innerText = data.stats.pendingTxs;
@@ -192,39 +131,22 @@
 
             const txTable = document.getElementById('recent-tx-table');
             txTable.innerHTML = '<tr><th>User</th><th>Type</th><th>Amt</th><th>Status</th></tr>';
-            data.recentTxs.forEach(t => {
-                txTable.innerHTML += `<tr>
-                    <td>${t.userName}</td><td>${t.type}</td><td>${t.amount}</td>
-                    <td class="status-${t.status}">${t.status.toUpperCase()}</td>
-                </tr>`;
-            });
+            data.recentTxs.forEach(t => { txTable.innerHTML += `<tr><td>${t.userName}</td><td>${t.type}</td><td>${t.amount}</td><td class="status-${t.status}">${t.status}</td></tr>`; });
 
             const subTable = document.getElementById('subadmin-table');
             subTable.innerHTML = '<tr><th>Name</th><th>ID</th><th>Action</th></tr>';
-            data.subAdmins.forEach(s => {
-                subTable.innerHTML += `<tr>
-                    <td>${s.name}</td><td>${s.telegramId}</td>
-                    <td>${s.isActive ? `<button class="btn btn-danger" style="padding:5px; font-size:10px;" onclick="removeSub('${s.telegramId}')">Remove</button>` : 'Inactive'}</td>
-                </tr>`;
-            });
+            data.subAdmins.forEach(s => { subTable.innerHTML += `<tr><td>${s.name}</td><td>${s.telegramId}</td><td>${s.isActive ? `<button class="btn btn-danger" onclick="removeSub('${s.telegramId}')">Remove</button>` : 'Inactive'}</td></tr>`; });
 
             document.getElementById('set-account').value = data.settings.account;
             document.getElementById('set-name').value = data.settings.name;
         });
 
-        // 🟢 ALL TXS
         socket.on('admin_all_txs', (txs) => {
             const table = document.getElementById('all-tx-table');
             table.innerHTML = '<tr><th>User</th><th>Type</th><th>Amt</th><th>Status</th></tr>';
-            txs.forEach(t => {
-                table.innerHTML += `<tr>
-                    <td>${t.userName}</td><td>${t.type}</td><td>${t.amount}</td>
-                    <td class="status-${t.status}">${t.status.toUpperCase()}</td>
-                </tr>`;
-            });
+            txs.forEach(t => { table.innerHTML += `<tr><td>${t.userName}</td><td>${t.type}</td><td>${t.amount}</td><td class="status-${t.status}">${t.status}</td></tr>`; });
         });
 
-        // 🟢 SEARCH PLAYER
         function searchPlayer() {
             const q = document.getElementById('search-query').value;
             if(!q) return;
@@ -234,16 +156,10 @@
         socket.on('admin_search_results', (players) => {
             document.getElementById('search-results').classList.remove('hidden');
             const table = document.getElementById('search-table');
-            table.innerHTML = '<tr><th>Name</th><th>ID</th><th>Main</th><th>Play</th></tr>';
-            players.forEach(p => {
-                table.innerHTML += `<tr>
-                    <td>${p.firstName}</td><td>${p.telegramId}</td>
-                    <td style="color:var(--gold)">${p.mainBalance}</td><td style="color:var(--cyan)">${p.playBalance}</td>
-                </tr>`;
-            });
+            table.innerHTML = '<tr><th>Name</th><th>ID/Phone</th><th>Main</th><th>Play</th></tr>';
+            players.forEach(p => { table.innerHTML += `<tr><td>${p.firstName}</td><td>${p.phone || p.telegramId}</td><td>${p.mainBalance}</td><td>${p.playBalance}</td></tr>`; });
         });
 
-        // 🟢 GIVE BONUS
         function giveBonus() {
             const id = document.getElementById('bonus-id').value;
             const amount = document.getElementById('bonus-amount').value;
@@ -252,26 +168,22 @@
             socket.emit('admin_give_bonus', { adminId: myId, targetId: id, amount: amount, isBonus: isBonus });
         }
 
-        // 🟢 SAVE SETTINGS
         function saveSettings() {
             const acc = document.getElementById('set-account').value;
             const name = document.getElementById('set-name').value;
             socket.emit('admin_save_settings', { adminId: myId, account: acc, name: name });
         }
 
-        // 🟢 SUB ADMIN MGMT
         function addSubAdmin() {
-            let id = prompt("Enter Telegram ID:");
-            let name = prompt("Enter Name:");
+            let id = prompt("Enter Telegram ID:"); let name = prompt("Enter Name:");
             if(id && name) socket.emit('admin_add_sub', { adminId: myId, targetId: id, name: name });
         }
         function removeSub(id) {
             if(confirm("Remove this Sub-Admin?")) socket.emit('admin_remove_sub', { adminId: myId, targetId: id });
         }
 
-        // 🟢 MESSAGES
         socket.on('admin_action_msg', (msg) => alert(msg));
-        socket.on('admin_unauthorized', () => document.body.innerHTML = "<h1 style='text-align:center; margin-top:50px; color:red;'>Access Denied</h1>");
+        socket.on('admin_unauthorized', () => document.body.innerHTML = "<h1 style='text-align:center; color:red;'>Access Denied</h1>");
     </script>
 </body>
 </html>
