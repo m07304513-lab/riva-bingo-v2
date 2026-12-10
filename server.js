@@ -30,7 +30,7 @@ app.get('/api/tts', (req, res) => {
     }).on('error', () => res.status(500).send('Err'));
 });
 
-// 🟢 DATABASE SCHEMAS
+// 🟢 DATABASE
 mongoose.connect(process.env.MONGODB_URI)
     .then(() => { console.log("📁 MongoDB connect!"); initSuperAdmin(); })
     .catch(err => console.error("DB Error:", err));
@@ -64,7 +64,6 @@ const Transaction = mongoose.model('Transaction', TxSchema);
 const SettingSchema = new mongoose.Schema({ key: String, value: String });
 const Setting = mongoose.model('Setting', SettingSchema);
 
-// 🟢 TASK SCHEMA
 const TaskSchema = new mongoose.Schema({
     title: String, reward: Number, reqAction: String, isActive: { type: Boolean, default: true }
 });
@@ -136,7 +135,6 @@ bot.hears(['📊 Balance / ቀሪ ሂሳብ'], async (ctx) => {
     ctx.reply(`💰 Main: ${user.mainBalance} ETB\n🎁 Bonus: ${user.playBalance} ETB\n📊 Total: ${user.mainBalance + user.playBalance} ETB`);
 });
 
-// 🟢 APPROVE/REJECT CALLBACKS (Race Condition Protected)
 bot.action(/process_(approve|reject)_(.+)/, async (ctx) => {
     const admin = await checkAdmin(ctx.from.id);
     if (!admin) return ctx.answerCbQuery("⛔ Unauthorized!");
@@ -153,10 +151,9 @@ bot.action(/process_(approve|reject)_(.+)/, async (ctx) => {
     const user = await User.findOne({ telegramId: tx.userId });
     if (user) {
         if (action === 'approve') {
-            if (tx.type === 'deposit') user.mainBalance += tx.amount; // Deposit approved -> Add
-            // Withdraw approved -> Do nothing (already deducted)
+            if (tx.type === 'deposit') user.mainBalance += tx.amount;
         } else if (action === 'reject') {
-            if (tx.type === 'withdraw') user.mainBalance += tx.amount; // Withdraw rejected -> Refund
+            if (tx.type === 'withdraw') user.mainBalance += tx.amount; // Refund
         }
         await user.save();
         bot.telegram.sendMessage(tx.userId, action === 'approve' ? "✅ Your request is approved" : "❌ Your request is rejected").catch(()=>{});
@@ -376,6 +373,25 @@ io.on('connection', (socket) => {
             count++;
         });
         socket.emit('admin_action_msg', `✅ Broadcast sent to ${count} users.`);
+    });
+
+    socket.on('admin_add_sub', async (data) => {
+        const admin = await checkAdmin(data.adminId);
+        if (!admin || admin.role !== 'super_admin') return;
+        let newSub = await Admin.findOne({ telegramId: data.targetId });
+        if(newSub) { newSub.isActive = true; newSub.name = data.name; await newSub.save(); } 
+        else { newSub = new Admin({ telegramId: data.targetId, name: data.name, role: 'sub_admin' }); await newSub.save(); }
+        bot.telegram.sendMessage(data.targetId, "🎉 You are now a Sub-Admin for Riva Bingo!").catch(()=>{});
+        socket.emit('admin_action_msg', '✅ Sub-Admin added!');
+        socket.emit('admin_get_dashboard', data.adminId);
+    });
+
+    socket.on('admin_remove_sub', async (data) => {
+        const admin = await checkAdmin(data.adminId);
+        if (!admin || admin.role !== 'super_admin') return;
+        await Admin.findOneAndUpdate({ telegramId: data.targetId }, { isActive: false });
+        socket.emit('admin_action_msg', '✅ Sub-Admin removed!');
+        socket.emit('admin_get_dashboard', data.adminId);
     });
 
     socket.on('disconnect', () => { roomState.players--; updateRoomStats(); checkTimer(); });
