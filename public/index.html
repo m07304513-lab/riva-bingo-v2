@@ -14,7 +14,6 @@
             --text-main: #ffffff; --text-muted: #8b8b9f;
             --color-cyan: #00e5ff; --color-gold: #ffca28; --color-red: #ff1744; --color-purple: #d500f9; --color-green: #76ff03;
         }
-        
         * { box-sizing: border-box; }
         
         /* 🟢 SCROLLING FIX */
@@ -25,7 +24,6 @@
             background-attachment: fixed;
         }
         
-        /* SPLASH SCREEN */
         #splash-screen {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
             background: var(--bg-dark); z-index: 10000;
@@ -53,7 +51,7 @@
         }
         .header-avatar img { width: 100%; height: 100%; object-fit: cover; }
 
-        /* SCREENS */
+        /* 🟢 SCREENS (DISPLAY FIX) */
         .screen { display: none; padding: 15px; padding-bottom: 90px; min-height: 100vh; }
         .screen.active { display: block; }
 
@@ -192,13 +190,13 @@
         #winner-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(10, 9, 20, 0.95); z-index: 3000; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; text-align: center; backdrop-filter: blur(5px);}
         .winner-title { color: var(--color-gold); font-size: 40px; margin: 0; font-family: 'Orbitron'; text-shadow: 0 0 15px var(--color-gold);}
         
+        /* UTILS */
         .hidden { display: none !important; }
         @keyframes pulseRed { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
     </style>
 </head>
 <body>
     <audio id="tts-audio" style="display:none;"></audio>
-    <!-- Audio tag for SFX -->
     <audio id="sfx-click" src="https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3" preload="auto"></audio>
     <audio id="sfx-win" src="https://assets.mixkit.co/active_storage/sfx/2013/2013-preview.mp3" preload="auto"></audio>
 
@@ -237,7 +235,8 @@
     </div>
 
     <!-- 2. PROFILE SCREEN -->
-    <div id="screen-profile" class="screen hidden">
+    <!-- 🟢 HIDDEN CLASS HAQAMEERA -->
+    <div id="screen-profile" class="screen">
         <div class="profile-header">
             <div class="profile-avatar"><img src="/logo.png" alt="Riva Bingo"></div>
             <div class="profile-name" id="prof-name">Player</div>
@@ -304,7 +303,8 @@
     </div>
 
     <!-- 3. BINGO GAME SCREEN -->
-    <div id="screen-game" class="screen hidden">
+    <!-- 🟢 HIDDEN CLASS HAQAMEERA -->
+    <div id="screen-game" class="screen">
         <div id="view-selection">
             <div class="selection-header">
                 <img src="/logo.png" alt="Riva Bingo">
@@ -372,12 +372,13 @@
             ttsAudio.play().then(() => {
                 // Play click sfx to double ensure
                 const sfx = document.getElementById('sfx-click');
-                sfx.volume = 0; // Mute for a millisecond
+                sfx.volume = 0; 
                 sfx.play().then(() => {
                     sfx.pause();
                     sfx.currentTime = 0;
-                    sfx.volume = 1; // Unmute
+                    sfx.volume = 1; 
                     isAudioUnlocked = true;
+                    console.log("Audio Unlocked Successfully");
                 }).catch(e => console.log("SFX unlock failed"));
             }).catch(e => console.log("TTS unlock failed"));
         }
@@ -395,17 +396,26 @@
         socket.emit('get_user_data', userId);
         socket.emit('get_deposit_info');
 
+        // 🟢 TAB SWITCHING FIX
         function switchTab(tab) {
             document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
             document.querySelectorAll('.bottom-nav div').forEach(n => n.classList.remove('active'));
             document.getElementById('main-header').classList.remove('hidden');
             
-            if(tab === 'home') { document.getElementById('screen-home').classList.add('active'); document.getElementById('nav-home').classList.add('active'); window.scrollTo(0,0); }
-            if(tab === 'profile') { document.getElementById('screen-profile').classList.add('active'); document.getElementById('nav-profile').classList.add('active'); window.scrollTo(0,0); }
+            if(tab === 'home') { 
+                document.getElementById('screen-home').classList.add('active'); 
+                document.getElementById('nav-home').classList.add('active'); 
+                window.scrollTo(0,0); 
+            }
+            if(tab === 'profile') { 
+                document.getElementById('screen-profile').classList.add('active'); 
+                document.getElementById('nav-profile').classList.add('active'); 
+                window.scrollTo(0,0); 
+            }
             if(tab === 'game') { 
                 document.getElementById('screen-game').classList.add('active'); 
                 document.getElementById('nav-game').classList.add('active'); 
-                document.getElementById('main-header').classList.add('hidden'); // Header dhoksii taphaaf
+                document.getElementById('main-header').classList.add('hidden'); 
                 window.scrollTo(0,0);
             }
         }
