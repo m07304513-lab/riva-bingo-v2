@@ -44,43 +44,46 @@
         .screen.active { display: block; }
 
         /* 🟢 HOME PAGE */
-        .welcome-msg { font-size: 13px; color: var(--text-muted); margin-bottom: 12px; }
-        .welcome-msg span { color: #fff; font-weight: bold; }
+        .welcome-msg { font-size: 14px; color: var(--text-muted); margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;}
+        .welcome-msg span { color: var(--color-cyan); font-weight: bold; font-family: 'Orbitron'; }
 
-        /* BALANCE CARD (Xiqqeessame fi Ija qabu) */
+        /* BALANCE CARD (Haaromsame) */
         .balance-card-hub { 
             background: linear-gradient(135deg, #2a1a45, #1a0b2e); 
-            border: 1px solid var(--color-purple); border-radius: 12px; 
-            padding: 15px; margin-bottom: 20px;
+            border: 1px solid var(--color-purple); border-radius: 14px; 
+            padding: 18px; margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(213, 0, 249, 0.15);
         }
-        .bal-header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;}
-        .balance-card-hub h3 { margin: 0; font-size: 10px; color: var(--text-muted); letter-spacing: 1px; font-weight: bold;}
-        .eye-icon { cursor: pointer; font-size: 14px; user-select: none; opacity: 0.7; transition: 0.2s;}
+        .bal-header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;}
+        .balance-card-hub h3 { margin: 0; font-size: 11px; color: var(--text-muted); letter-spacing: 1.5px; font-weight: bold;}
+        .eye-icon { cursor: pointer; font-size: 16px; user-select: none; opacity: 0.7; transition: 0.2s;}
         .eye-icon:hover { opacity: 1; }
         
-        .balance-card-hub .total-bal { font-size: 28px; font-family: 'Orbitron'; font-weight: 900; color: var(--color-orange); margin-bottom: 10px;}
-        .divider { height: 1px; background: rgba(255,255,255,0.1); margin: 10px 0;}
+        .balance-card-hub .total-bal { font-size: 32px; font-family: 'Orbitron'; font-weight: 900; color: var(--color-orange); margin-bottom: 12px; letter-spacing: 1px;}
+        .divider { height: 1px; background: rgba(255,255,255,0.1); margin: 12px 0;}
         .bonus-row { display: flex; justify-content: space-between; align-items: center;}
-        .bonus-row span { font-size: 11px; color: var(--text-muted); font-weight: bold;}
-        .bonus-row .bonus-val { color: var(--color-orange); font-family: 'Orbitron'; font-size: 14px; font-weight: bold;}
+        .bonus-row span { font-size: 11px; color: var(--text-muted); font-weight: bold; letter-spacing: 0.5px;}
+        .bonus-row .bonus-val { color: var(--color-orange); font-family: 'Orbitron'; font-size: 15px; font-weight: bold;}
 
-        /* OUR GAMES GRID (Haaromsame) */
+        /* OUR GAMES GRID */
         .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;}
-        .section-header h3 { margin: 0; font-family: 'Orbitron'; font-size: 14px; color: #fff;}
+        .section-header h3 { margin: 0; font-family: 'Orbitron'; font-size: 15px; color: #fff;}
         .section-header span { font-size: 10px; color: var(--color-orange); font-weight: bold; cursor: pointer;}
         
         /* Featured Games (Riva Bingo & Aviator) */
-        .featured-games { display: flex; flex-direction: column; gap: 10px; margin-bottom: 15px;}
+        .featured-games { display: flex; flex-direction: column; gap: 12px; margin-bottom: 18px;}
         .game-card-large { 
             border-radius: 12px; padding: 15px; display: flex; justify-content: space-between; align-items: center;
-            cursor: pointer; position: relative; overflow: hidden; border: 1px solid rgba(255,255,255,0.05); height: 80px;
+            cursor: pointer; position: relative; overflow: hidden; border: 1px solid rgba(255,255,255,0.05); height: 85px;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
-        .game-card-large .game-info h4 { margin: 0 0 4px 0; font-size: 16px; color: #fff; font-weight: bold; z-index: 2; font-family: 'Orbitron';}
-        .game-card-large .game-info span { font-size: 10px; color: var(--text-muted); z-index: 2; position: relative;}
-        .game-card-large .icon { font-size: 40px; position: absolute; right: 15px; opacity: 0.8; top: 50%; transform: translateY(-50%); z-index: 1;}
+        .game-card-large:active { transform: scale(0.97); }
+        .game-card-large .game-info h4 { margin: 0 0 4px 0; font-size: 18px; color: #fff; font-weight: bold; z-index: 2; font-family: 'Orbitron';}
+        .game-card-large .game-info span { font-size: 11px; color: rgba(255,255,255,0.7); z-index: 2; position: relative;}
+        .game-card-large .icon { font-size: 45px; position: absolute; right: 15px; opacity: 0.9; top: 50%; transform: translateY(-50%); z-index: 1; filter: drop-shadow(0 0 8px rgba(0,0,0,0.5));}
         
-        .game-riva { background: linear-gradient(135deg, #4a1c6b, #2a1a45); border-color: #8a2be2;}
-        .game-aviator { background: linear-gradient(135deg, #6b1c1c, #452a1a); border-color: #e28a2b;}
+        .game-riva { background: linear-gradient(135deg, #4a1c6b, #2a1a45); border-color: #8a2be2; box-shadow: 0 4px 10px rgba(138, 43, 226, 0.2);}
+        .game-aviator { background: linear-gradient(135deg, #6b1c1c, #452a1a); border-color: #e28a2b; box-shadow: 0 4px 10px rgba(226, 138, 43, 0.2);}
 
         /* Other Games (Icons only) */
         .other-games-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 20px;}
@@ -89,21 +92,21 @@
             border-radius: 10px; padding: 12px 0; display: flex; justify-content: center; align-items: center;
             font-size: 20px; cursor: pointer; transition: 0.2s;
         }
-        .game-icon-card:hover { background: #2a1a45; border-color: var(--color-purple); }
+        .game-icon-card:active { background: #2a1a45; border-color: var(--color-purple); transform: scale(0.95);}
 
         /* ACCOUNT STATUS */
         .account-status { 
             background: var(--panel-bg); border: 1px solid var(--glass-border); 
-            border-radius: 12px; padding: 12px; margin-bottom: 20px;
+            border-radius: 12px; padding: 15px; margin-bottom: 20px;
             display: flex; justify-content: space-between; align-items: center;
         }
-        .acc-item { display: flex; flex-direction: column; gap: 4px; }
-        .acc-item span { font-size: 9px; color: var(--text-muted); text-transform: uppercase; font-weight: bold;}
-        .acc-item .val { font-size: 12px; font-family: 'Orbitron'; font-weight: bold;}
-        .acc-item .active { color: var(--color-green); }
-        .acc-item .rank { color: #cd7f32; }
+        .acc-item { display: flex; flex-direction: column; gap: 5px; }
+        .acc-item span { font-size: 10px; color: var(--text-muted); text-transform: uppercase; font-weight: bold; letter-spacing: 0.5px;}
+        .acc-item .val { font-size: 14px; font-family: 'Orbitron'; font-weight: bold;}
+        .acc-item .active { color: var(--color-green); text-shadow: 0 0 10px rgba(118,255,3,0.4);}
+        .acc-item .rank { color: #cd7f32; text-shadow: 0 0 10px rgba(205,127,50,0.4);}
 
-        /* PROFILE PAGE (Akkuma duraa) */
+        /* PROFILE PAGE */
         .profile-header { text-align: center; margin-bottom: 20px; }
         .profile-avatar { width: 90px; height: 90px; border-radius: 50%; background: var(--panel-bg); margin: 0 auto 10px; display: flex; align-items: center; justify-content: center; border: 2px solid var(--color-cyan); overflow: hidden; box-shadow: 0 0 15px rgba(0,229,255,0.4);}
         .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
@@ -126,11 +129,11 @@
         .btn-withdraw { background: var(--color-red); color: #fff; }
 
         .menu-list { background: var(--panel-bg); border: 1px solid var(--glass-border); border-radius: 12px; overflow: hidden; margin-bottom: 15px;}
-        .menu-item { padding: 12px; display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 13px;}
+        .menu-item { padding: 12px 15px; display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 13px; cursor: pointer;}
         .menu-item:last-child { border-bottom: none; }
         .menu-title { color: var(--color-gold); font-family: 'Orbitron'; margin-bottom: 8px; font-size: 13px;}
 
-        /* GAME SCREEN (Akkuma duraa) */
+        /* GAME SCREEN */
         .selection-header { text-align: center; margin-bottom: 15px; }
         .selection-header img { width: 70px; border-radius: 8px; margin-bottom: 5px; box-shadow: 0 0 10px rgba(0, 229, 255, 0.3); border: 1px solid var(--color-cyan);}
         .top-info-row { display: flex; gap: 10px; margin-bottom: 15px;}
@@ -192,7 +195,7 @@
         .input-group { margin-bottom: 8px; }
         .input-group label { display: block; font-size: 10px; color: var(--text-muted); margin-bottom: 4px;}
         .input-group input, .input-group textarea { width: 100%; padding: 10px; background: rgba(0,0,0,0.3); border: 1px solid var(--glass-border); border-radius: 6px; color: white; outline: none; font-size: 13px;}
-        .info-box { background: rgba(255, 202, 40, 0.1); border: 1px dashed var(--color-gold); padding: 8px; border-radius: 6px; font-size: 12px; color: var(--color-gold); display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;}
+        .info-box-dep { background: rgba(255, 202, 40, 0.1); border: 1px dashed var(--color-gold); padding: 8px; border-radius: 6px; font-size: 12px; color: var(--color-gold); display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;}
         .copy-btn { background: var(--color-gold); color: #000; border: none; padding: 5px 10px; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 11px;}
         .submit-btn { background: linear-gradient(90deg, var(--color-purple), var(--color-cyan)); color: white; padding: 12px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 8px; font-size: 13px;}
 
@@ -239,7 +242,7 @@
             <div class="divider"></div>
             
             <div class="bonus-row">
-                <span>BONUS POINTS</span>
+                <span>BONUS BALANCE</span> <!-- ASKKII JIJJIIRAME -->
                 <div class="bonus-val" id="home-bonus">0 ETB</div>
             </div>
         </div>
@@ -325,7 +328,7 @@
                 <div class="method-btn active" onclick="selectMethod('deposit', 'Telebirr', this)"><img src="/telebirr.png" style="height:16px;"><br>Telebirr</div>
                 <div class="method-btn" onclick="selectMethod('deposit', 'CBE Birr', this)"><img src="/cbe.png" style="height:16px;"><br>CBE</div>
             </div>
-            <div class="info-box"><span>Send to: <b id="dep-acc-num">...</b></span><button class="copy-btn" onclick="copyAccount()">Copy</button></div>
+            <div class="info-box-dep"><span>Send to: <b id="dep-acc-num">...</b></span><button class="copy-btn" onclick="copyAccount()">Copy</button></div>
             <div class="input-group"><label>Amount (ETB)</label><input type="number" id="deposit-amount" placeholder="50"></div>
             <div class="input-group"><label>TXN ID / SMS</label><textarea id="deposit-txn" rows="2" placeholder="Paste TXN here..."></textarea></div>
             <button class="submit-btn" onclick="submitDeposit()">Verify & Deposit</button>
@@ -344,7 +347,7 @@
 
         <div class="menu-title">BONUS CENTER</div>
         <div class="menu-list">
-            <div class="menu-item" onclick="claimDaily()"><span>🎁 Daily Login Bonus</span> <span style="color:var(--color-gold);">+50 ETB</span></div>
+            <div class="menu-item" onclick="claimDaily()"><span>🎁 Daily Login Bonus</span> <span style="color:var(--color-gold); font-weight:bold;">+50 ETB</span></div>
             <div class="menu-item"><span>🏆 Achievement Rewards</span> <span>></span></div>
             <div class="menu-item"><span>📅 Weekly Challenges</span> <span>></span></div>
         </div>
