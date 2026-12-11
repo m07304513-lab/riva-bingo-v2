@@ -35,63 +35,63 @@
         @keyframes pulseLogo { 0% { transform: scale(0.95); } 100% { transform: scale(1.05); box-shadow: 0 0 40px rgba(0, 229, 255, 0.8); } }
 
         /* TOP HEADER */
-        .top-header-custom { display: flex; justify-content: space-between; align-items: flex-start; padding: 20px 15px 10px 15px; }
-        .header-left { flex: 1; padding-top: 5px;}
+        .top-header-custom { display: flex; justify-content: space-between; align-items: center; padding: 15px; }
+        .header-left { flex: 1; }
         .logo-area { display: flex; align-items: center; gap: 6px; margin-bottom: 5px;}
         .logo-icon { font-size: 24px; color: var(--color-gold); }
-        .logo-text { font-family: 'Orbitron'; font-size: 20px; font-weight: bold; color: #fff; letter-spacing: 1px;}
+        .logo-text { font-family: 'Orbitron'; font-size: 18px; font-weight: bold; color: #fff; letter-spacing: 1px;}
         .logo-text span { color: var(--color-gold); }
-        .welcome-msg { font-size: 13px; color: var(--text-muted); margin-top: 8px;}
+        .welcome-msg { font-size: 12px; color: var(--text-muted); margin-top: 5px;}
         .welcome-msg span { color: #fff; font-weight: bold; }
 
-        /* BALANCE CARD */
+        /* BALANCE CARD (Bonus haqame, font xiqqaate) */
         .balance-card-hub { 
             background: linear-gradient(180deg, #1c112b, #120a1f);
             border: 1.5px solid #7b2cbf; 
             border-radius: 12px; 
-            padding: 12px; 
-            width: 160px;
+            padding: 10px 12px; 
+            width: 150px;
             box-shadow: 0 0 15px rgba(123, 44, 191, 0.2);
         }
-        .bal-header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;}
-        .balance-card-hub h3 { margin: 0; font-size: 10px; color: #fff; letter-spacing: 1px; font-weight: bold;}
+        .bal-header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;}
+        .balance-card-hub h3 { margin: 0; font-size: 9px; color: var(--text-muted); letter-spacing: 0.5px; font-weight: bold;}
         .eye-icon { cursor: pointer; font-size: 12px; user-select: none; opacity: 0.7;}
         
-        .balance-card-hub .total-bal { font-size: 20px; font-family: 'Orbitron'; font-weight: 900; color: var(--color-gold); margin-bottom: 8px;}
-        .divider { height: 1px; background: rgba(255,255,255,0.1); margin: 8px 0;}
-        .bonus-row { display: flex; flex-direction: column; gap: 2px;}
-        .bonus-row span { font-size: 9px; color: var(--text-muted); font-weight: bold;}
-        .bonus-row .bonus-val { color: #fff; font-family: 'Orbitron'; font-size: 13px; font-weight: bold;}
+        /* Font size lakkoofsa balance xiqqeessee 16px godheera */
+        .balance-card-hub .total-bal { font-size: 16px; font-family: 'Orbitron'; font-weight: 900; color: var(--color-gold);}
 
         /* SCREENS */
         .screen { display: none; padding: 0 15px; padding-bottom: 90px; min-height: 100vh; }
         .screen.active { display: block; }
 
-        /* OUR GAMES GRID */
+        /* OUR GAMES GRID (Filannoo 2ffaa: Dark bg + Neon Border) */
         .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; margin-top: 15px;}
         .section-header h3 { margin: 0; font-family: 'Orbitron'; font-size: 18px; color: #fff;}
         .section-header span { font-size: 12px; color: var(--text-muted); font-weight: bold; cursor: pointer;}
         
-        .games-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 25px;}
+        .games-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 25px;}
         
         .game-tile { 
-            border-radius: 15px; padding: 15px 5px; display: flex; flex-direction: column; align-items: center; justify-content: center;
-            cursor: pointer; border: 1px solid rgba(255,255,255,0.1); aspect-ratio: 1; gap: 8px;
-            transition: transform 0.2s;
+            background: #12102a; /* Background dukkana */
+            border-radius: 15px; 
+            padding: 15px 5px; 
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            cursor: pointer; aspect-ratio: 1; gap: 8px;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
         .game-tile:active { transform: scale(0.95); }
-        .game-tile .icon { font-size: 28px; display: flex; align-items: center; justify-content: center;}
+        .game-tile .icon { font-size: 35px; display: flex; align-items: center; justify-content: center; filter: drop-shadow(0 0 5px rgba(255,255,255,0.2));}
         
-        /* Font xiqqeessee 8px godheera akkuma gaafatte */
+        /* Font xiqqaa 8px */
         .game-tile h4 { margin: 0; font-size: 8px; color: #fff; font-family: 'Orbitron'; text-align: center; letter-spacing: 0.5px;}
         
-        /* Halluuwwan Game tiles */
-        .tile-bingo { background: linear-gradient(135deg, #5e1888, #3d0d5c); border-color: #8e24aa; box-shadow: 0 4px 10px rgba(94, 24, 136, 0.3);}
-        .tile-aviator { background: linear-gradient(135deg, #0d47a1, #062b6b); border-color: #1565c0; box-shadow: 0 4px 10px rgba(13, 71, 161, 0.3);}
-        .tile-green { background: linear-gradient(135deg, #00695c, #004d40); border-color: #00897b;}
-        .tile-orange { background: linear-gradient(135deg, #bf360c, #871f00); border-color: #d84315;}
-        .tile-blue { background: linear-gradient(135deg, #01579b, #003d73); border-color: #0277bd;}
-        .tile-purple { background: linear-gradient(135deg, #6a1b9a, #4a148c); border-color: #8e24aa;}
+        /* Neon Borders */
+        .tile-bingo { border: 1.5px solid #d500f9; box-shadow: 0 0 10px rgba(213, 0, 249, 0.3);}
+        .tile-aviator { border: 1.5px solid #00e5ff; box-shadow: 0 0 10px rgba(0, 229, 255, 0.3);}
+        .tile-green { border: 1.5px solid #4caf50; box-shadow: 0 0 10px rgba(76, 175, 80, 0.2);}
+        .tile-orange { border: 1.5px solid #ff9800; box-shadow: 0 0 10px rgba(255, 152, 0, 0.2);}
+        .tile-blue { border: 1.5px solid #2196f3; box-shadow: 0 0 10px rgba(33, 150, 243, 0.2);}
+        .tile-purple { border: 1.5px solid #9c27b0; box-shadow: 0 0 10px rgba(156, 39, 176, 0.2);}
 
         /* ACCOUNT STATUS */
         .account-status-new { 
@@ -219,15 +219,10 @@
             <div class="header-right">
                 <div class="balance-card-hub">
                     <div class="bal-header-row">
-                        <h3>BALANCE</h3>
+                        <h3>AVAILABLE BALANCE</h3>
                         <div class="eye-icon" id="eye-btn" onclick="toggleBalance()">👁️</div>
                     </div>
                     <div class="total-bal" id="home-bal">0.00 ETB</div>
-                    <div class="divider"></div>
-                    <div class="bonus-row">
-                        <span>BONUS BALANCE</span>
-                        <div class="bonus-val" id="home-bonus">0 ETB</div>
-                    </div>
                 </div>
             </div>
         </div>
@@ -239,9 +234,9 @@
         </div>
 
         <div class="games-grid">
-            <!-- Riva Bingo: Suuraa logo.png uffateera -->
+            <!-- Riva Bingo (Logo uffate) -->
             <div class="game-tile tile-bingo" onclick="startBingo()">
-                <img src="/logo.png" alt="Riva Bingo" style="width: 35px; height: 35px; border-radius: 8px; object-fit: contain;">
+                <img src="/logo.png" alt="Riva Bingo" style="width: 35px; height: 35px; border-radius: 8px; object-fit: contain; filter: drop-shadow(0 0 5px rgba(255,255,255,0.3));">
                 <h4>RIVA BINGO</h4>
             </div>
             
@@ -251,18 +246,18 @@
                 <h4>RIVA AVIATOR</h4>
             </div>
             
-            <!-- Geemiwwan kaan: Mallattoo 🎮 qofa qabu -->
+            <!-- Kanneen kaan (Mallattoo 🎮 qofa) -->
             <div class="game-tile tile-green" onclick="alert('Coming Soon!')">
-                <div class="icon" style="font-size: 35px;">🎮</div>
+                <div class="icon">🎮</div>
             </div>
             <div class="game-tile tile-orange" onclick="alert('Coming Soon!')">
-                <div class="icon" style="font-size: 35px;">🎮</div>
+                <div class="icon">🎮</div>
             </div>
             <div class="game-tile tile-blue" onclick="alert('Coming Soon!')">
-                <div class="icon" style="font-size: 35px;">🎮</div>
+                <div class="icon">🎮</div>
             </div>
             <div class="game-tile tile-purple" onclick="alert('Coming Soon!')">
-                <div class="icon" style="font-size: 35px;">🎮</div>
+                <div class="icon">🎮</div>
             </div>
         </div>
 
@@ -434,16 +429,15 @@
         }
         document.body.addEventListener('click', unlockAudio, { once: true });
 
+        // Balance toggle update: home-bonus removed
         function toggleBalance() {
             isBalHidden = !isBalHidden;
             const eyeBtn = document.getElementById('eye-btn');
             if (isBalHidden) {
                 document.getElementById('home-bal').innerText = '**** ETB';
-                document.getElementById('home-bonus').innerText = '**** ETB';
                 eyeBtn.innerText = '🙈';
             } else {
                 document.getElementById('home-bal').innerText = `${(myMainBal + myPlayBal).toFixed(2)} ETB`;
-                document.getElementById('home-bonus').innerText = `${myPlayBal} ETB`;
                 eyeBtn.innerText = '👁️';
             }
         }
@@ -451,7 +445,6 @@
         function updateHomeBalance() {
             if (!isBalHidden) {
                 document.getElementById('home-bal').innerText = `${(myMainBal + myPlayBal).toFixed(2)} ETB`;
-                document.getElementById('home-bonus').innerText = `${myPlayBal} ETB`;
             }
         }
 
