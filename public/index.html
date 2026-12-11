@@ -10,109 +10,117 @@
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
         :root {
-            --bg-dark: #0a0914; --panel-bg: #15122b; --glass-border: rgba(255, 255, 255, 0.1);
-            --text-main: #ffffff; --text-muted: #8b8b9f;
-            --color-cyan: #00e5ff; --color-gold: #ffca28; --color-red: #ff1744; --color-purple: #d500f9; --color-green: #76ff03;
-            --color-orange: #ff9800; 
+            --bg-dark: #060511;
+            --panel-bg: #12102a; 
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --text-main: #ffffff; 
+            --text-muted: #8b8b9f;
+            --color-cyan: #00e5ff; 
+            --color-gold: #fbc02d; 
+            --color-red: #ff1744; 
+            --color-purple: #d500f9; 
+            --color-green: #4caf50;
+            --color-orange: #fbc02d; 
         }
         * { box-sizing: border-box; }
         
         body { 
             background-color: var(--bg-dark); color: var(--text-main); font-family: 'Segoe UI', sans-serif; 
             margin: 0; padding: 0; 
-            background-image: radial-gradient(circle at 15% 50%, rgba(0, 229, 255, 0.05), transparent 25%), radial-gradient(circle at 85% 30%, rgba(213, 0, 249, 0.05), transparent 25%);
-            background-attachment: fixed;
         }
         
         /* SPLASH SCREEN */
         #splash-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-dark); z-index: 10000; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 1s ease-out; }
-        .splash-img { width: 80%; max-width: 300px; border-radius: 20px; box-shadow: 0 0 30px rgba(0, 229, 255, 0.5), 0 0 60px rgba(213, 0, 249, 0.3); animation: pulseLogo 1.5s infinite alternate; }
-        @keyframes pulseLogo { 0% { transform: scale(0.95); box-shadow: 0 0 20px rgba(0, 229, 255, 0.4); } 100% { transform: scale(1.05); box-shadow: 0 0 40px rgba(0, 229, 255, 0.8), 0 0 80px rgba(213, 0, 249, 0.5); } }
+        .splash-img { width: 80%; max-width: 300px; border-radius: 20px; box-shadow: 0 0 30px rgba(0, 229, 255, 0.5); animation: pulseLogo 1.5s infinite alternate; }
+        @keyframes pulseLogo { 0% { transform: scale(0.95); } 100% { transform: scale(1.05); box-shadow: 0 0 40px rgba(0, 229, 255, 0.8); } }
 
-        /* 🟢 HEADER (RIVA GAMES) */
-        .top-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 15px; position: sticky; top: 0; background: rgba(10, 9, 20, 0.95); backdrop-filter: blur(10px); z-index: 100; border-bottom: 1px solid var(--glass-border); }
-        .logo-area { display: flex; align-items: center; gap: 6px; }
-        .logo-icon { font-size: 20px; color: var(--color-gold); }
-        .logo-text { font-family: 'Orbitron'; font-size: 16px; font-weight: bold; color: #fff; letter-spacing: 1px;}
-        .logo-text span { color: var(--color-orange); }
+        /* TOP HEADER */
+        .top-header-custom { display: flex; justify-content: space-between; align-items: flex-start; padding: 20px 15px 10px 15px; }
+        .header-left { flex: 1; padding-top: 5px;}
+        .logo-area { display: flex; align-items: center; gap: 6px; margin-bottom: 5px;}
+        .logo-icon { font-size: 24px; color: var(--color-gold); }
+        .logo-text { font-family: 'Orbitron'; font-size: 20px; font-weight: bold; color: #fff; letter-spacing: 1px;}
+        .logo-text span { color: var(--color-gold); }
+        .welcome-msg { font-size: 13px; color: var(--text-muted); margin-top: 8px;}
+        .welcome-msg span { color: #fff; font-weight: bold; }
+
+        /* BALANCE CARD */
+        .balance-card-hub { 
+            background: linear-gradient(180deg, #1c112b, #120a1f);
+            border: 1.5px solid #7b2cbf; 
+            border-radius: 12px; 
+            padding: 12px; 
+            width: 160px;
+            box-shadow: 0 0 15px rgba(123, 44, 191, 0.2);
+        }
+        .bal-header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;}
+        .balance-card-hub h3 { margin: 0; font-size: 10px; color: #fff; letter-spacing: 1px; font-weight: bold;}
+        .eye-icon { cursor: pointer; font-size: 12px; user-select: none; opacity: 0.7;}
         
-        .status-badge { display: flex; align-items: center; gap: 4px; background: rgba(118, 255, 3, 0.1); border: 1px solid rgba(118, 255, 3, 0.3); padding: 4px 8px; border-radius: 12px; font-size: 9px; font-weight: bold; color: var(--color-green);}
-        .status-dot { width: 6px; height: 6px; background: var(--color-green); border-radius: 50%; box-shadow: 0 0 5px var(--color-green); }
+        .balance-card-hub .total-bal { font-size: 20px; font-family: 'Orbitron'; font-weight: 900; color: var(--color-gold); margin-bottom: 8px;}
+        .divider { height: 1px; background: rgba(255,255,255,0.1); margin: 8px 0;}
+        .bonus-row { display: flex; flex-direction: column; gap: 2px;}
+        .bonus-row span { font-size: 9px; color: var(--text-muted); font-weight: bold;}
+        .bonus-row .bonus-val { color: #fff; font-family: 'Orbitron'; font-size: 13px; font-weight: bold;}
 
         /* SCREENS */
-        .screen { display: none; padding: 15px; padding-bottom: 90px; min-height: 100vh; }
+        .screen { display: none; padding: 0 15px; padding-bottom: 90px; min-height: 100vh; }
         .screen.active { display: block; }
 
-        /* 🟢 HOME PAGE */
-        .welcome-msg { font-size: 14px; color: var(--text-muted); margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;}
-        .welcome-msg span { color: var(--color-cyan); font-weight: bold; font-family: 'Orbitron'; }
-
-        /* BALANCE CARD (Haaromsame) */
-        .balance-card-hub { 
-            background: linear-gradient(135deg, #2a1a45, #1a0b2e); 
-            border: 1px solid var(--color-purple); border-radius: 14px; 
-            padding: 18px; margin-bottom: 20px;
-            box-shadow: 0 4px 15px rgba(213, 0, 249, 0.15);
-        }
-        .bal-header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;}
-        .balance-card-hub h3 { margin: 0; font-size: 11px; color: var(--text-muted); letter-spacing: 1.5px; font-weight: bold;}
-        .eye-icon { cursor: pointer; font-size: 16px; user-select: none; opacity: 0.7; transition: 0.2s;}
-        .eye-icon:hover { opacity: 1; }
-        
-        .balance-card-hub .total-bal { font-size: 32px; font-family: 'Orbitron'; font-weight: 900; color: var(--color-orange); margin-bottom: 12px; letter-spacing: 1px;}
-        .divider { height: 1px; background: rgba(255,255,255,0.1); margin: 12px 0;}
-        .bonus-row { display: flex; justify-content: space-between; align-items: center;}
-        .bonus-row span { font-size: 11px; color: var(--text-muted); font-weight: bold; letter-spacing: 0.5px;}
-        .bonus-row .bonus-val { color: var(--color-orange); font-family: 'Orbitron'; font-size: 15px; font-weight: bold;}
-
         /* OUR GAMES GRID */
-        .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;}
-        .section-header h3 { margin: 0; font-family: 'Orbitron'; font-size: 15px; color: #fff;}
-        .section-header span { font-size: 10px; color: var(--color-orange); font-weight: bold; cursor: pointer;}
+        .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; margin-top: 15px;}
+        .section-header h3 { margin: 0; font-family: 'Orbitron'; font-size: 18px; color: #fff;}
+        .section-header span { font-size: 12px; color: var(--text-muted); font-weight: bold; cursor: pointer;}
         
-        /* Featured Games (Riva Bingo & Aviator) */
-        .featured-games { display: flex; flex-direction: column; gap: 12px; margin-bottom: 18px;}
-        .game-card-large { 
-            border-radius: 12px; padding: 15px; display: flex; justify-content: space-between; align-items: center;
-            cursor: pointer; position: relative; overflow: hidden; border: 1px solid rgba(255,255,255,0.05); height: 85px;
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
-        }
-        .game-card-large:active { transform: scale(0.97); }
-        .game-card-large .game-info h4 { margin: 0 0 4px 0; font-size: 18px; color: #fff; font-weight: bold; z-index: 2; font-family: 'Orbitron';}
-        .game-card-large .game-info span { font-size: 11px; color: rgba(255,255,255,0.7); z-index: 2; position: relative;}
-        .game-card-large .icon { font-size: 45px; position: absolute; right: 15px; opacity: 0.9; top: 50%; transform: translateY(-50%); z-index: 1; filter: drop-shadow(0 0 8px rgba(0,0,0,0.5));}
+        .games-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 25px;}
         
-        .game-riva { background: linear-gradient(135deg, #4a1c6b, #2a1a45); border-color: #8a2be2; box-shadow: 0 4px 10px rgba(138, 43, 226, 0.2);}
-        .game-aviator { background: linear-gradient(135deg, #6b1c1c, #452a1a); border-color: #e28a2b; box-shadow: 0 4px 10px rgba(226, 138, 43, 0.2);}
-
-        /* Other Games (Icons only) */
-        .other-games-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 20px;}
-        .game-icon-card { 
-            background: var(--panel-bg); border: 1px solid var(--glass-border); 
-            border-radius: 10px; padding: 12px 0; display: flex; justify-content: center; align-items: center;
-            font-size: 20px; cursor: pointer; transition: 0.2s;
+        .game-tile { 
+            border-radius: 15px; padding: 15px 5px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            cursor: pointer; border: 1px solid rgba(255,255,255,0.1); aspect-ratio: 1; gap: 8px;
+            transition: transform 0.2s;
         }
-        .game-icon-card:active { background: #2a1a45; border-color: var(--color-purple); transform: scale(0.95);}
+        .game-tile:active { transform: scale(0.95); }
+        .game-tile .icon { font-size: 28px; display: flex; align-items: center; justify-content: center;}
+        
+        /* Font xiqqeessee 8px godheera akkuma gaafatte */
+        .game-tile h4 { margin: 0; font-size: 8px; color: #fff; font-family: 'Orbitron'; text-align: center; letter-spacing: 0.5px;}
+        
+        /* Halluuwwan Game tiles */
+        .tile-bingo { background: linear-gradient(135deg, #5e1888, #3d0d5c); border-color: #8e24aa; box-shadow: 0 4px 10px rgba(94, 24, 136, 0.3);}
+        .tile-aviator { background: linear-gradient(135deg, #0d47a1, #062b6b); border-color: #1565c0; box-shadow: 0 4px 10px rgba(13, 71, 161, 0.3);}
+        .tile-green { background: linear-gradient(135deg, #00695c, #004d40); border-color: #00897b;}
+        .tile-orange { background: linear-gradient(135deg, #bf360c, #871f00); border-color: #d84315;}
+        .tile-blue { background: linear-gradient(135deg, #01579b, #003d73); border-color: #0277bd;}
+        .tile-purple { background: linear-gradient(135deg, #6a1b9a, #4a148c); border-color: #8e24aa;}
 
         /* ACCOUNT STATUS */
-        .account-status { 
-            background: var(--panel-bg); border: 1px solid var(--glass-border); 
-            border-radius: 12px; padding: 15px; margin-bottom: 20px;
-            display: flex; justify-content: space-between; align-items: center;
+        .account-status-new { 
+            background: #100e26; border: 1px solid #1f1b45; 
+            border-radius: 15px; padding: 15px; margin-bottom: 20px;
         }
-        .acc-item { display: flex; flex-direction: column; gap: 5px; }
-        .acc-item span { font-size: 10px; color: var(--text-muted); text-transform: uppercase; font-weight: bold; letter-spacing: 0.5px;}
-        .acc-item .val { font-size: 14px; font-family: 'Orbitron'; font-weight: bold;}
-        .acc-item .active { color: var(--color-green); text-shadow: 0 0 10px rgba(118,255,3,0.4);}
-        .acc-item .rank { color: #cd7f32; text-shadow: 0 0 10px rgba(205,127,50,0.4);}
+        .acc-row { display: flex; justify-content: space-between; align-items: center; }
+        .acc-row span { font-size: 12px; color: var(--text-muted); font-weight: bold; letter-spacing: 0.5px;}
+        .acc-row .status-pill { background: rgba(76, 175, 80, 0.15); color: var(--color-green); padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: bold; border: 1px solid rgba(76, 175, 80, 0.3);}
+        .acc-row .rank-text { font-family: 'Orbitron'; font-size: 14px; color: #fff; font-weight: bold;}
+        .acc-divider { height: 1px; background: rgba(255,255,255,0.08); margin: 15px 0;}
 
-        /* PROFILE PAGE */
+        /* BOTTOM NAV */
+        .bottom-nav { 
+            position: fixed; bottom: 0; left: 0; width: 100%; 
+            display: flex; justify-content: space-around; background: #060511; 
+            border-top: 1px solid var(--glass-border); padding: 12px 0 15px 0; z-index: 1000; 
+            font-size: 11px; color: var(--text-muted); 
+        }
+        .bottom-nav div { display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; width: 33%; font-weight: 600;}
+        .bottom-nav .active { color: #fff; }
+        .bottom-nav .icon { font-size: 20px; }
+
+        /* PROFILE */
         .profile-header { text-align: center; margin-bottom: 20px; }
         .profile-avatar { width: 90px; height: 90px; border-radius: 50%; background: var(--panel-bg); margin: 0 auto 10px; display: flex; align-items: center; justify-content: center; border: 2px solid var(--color-cyan); overflow: hidden; box-shadow: 0 0 15px rgba(0,229,255,0.4);}
         .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
         .profile-name { font-size: 18px; font-weight: bold; font-family: 'Orbitron'; }
         .profile-phone { color: var(--color-gold); font-size: 12px; background: rgba(255, 202, 40, 0.1); padding: 4px 10px; border-radius: 8px; display: inline-block; margin-top: 5px; border: 1px solid rgba(255,202,40,0.3);}
-        
         .profile-balance-card { background: var(--panel-bg); border: 1px solid var(--glass-border); border-radius: 12px; padding: 15px; margin-bottom: 15px; }
         .profile-balance-card h3 { margin: 0 0 5px 0; font-size: 10px; color: var(--text-muted); font-family: 'Orbitron';}
         .profile-balance-card .total-bal { font-size: 26px; font-family: 'Orbitron'; font-weight: bold; color: var(--color-gold); margin-bottom: 10px;}
@@ -122,12 +130,10 @@
         .w-split-box p { margin: 4px 0 0 0; font-size: 14px; font-weight: bold; font-family: 'Orbitron';}
         .w-split-box.main p { color: var(--color-gold); }
         .w-split-box.bonus p { color: var(--color-cyan); }
-
         .action-buttons { display: flex; gap: 10px; margin-bottom: 15px; }
         .action-buttons button { flex: 1; padding: 12px; border-radius: 8px; border: none; font-weight: bold; font-size: 13px; cursor: pointer; font-family: 'Orbitron';}
         .btn-deposit { background: var(--color-cyan); color: #000; }
         .btn-withdraw { background: var(--color-red); color: #fff; }
-
         .menu-list { background: var(--panel-bg); border: 1px solid var(--glass-border); border-radius: 12px; overflow: hidden; margin-bottom: 15px;}
         .menu-item { padding: 12px 15px; display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 13px; cursor: pointer;}
         .menu-item:last-child { border-bottom: none; }
@@ -135,57 +141,38 @@
 
         /* GAME SCREEN */
         .selection-header { text-align: center; margin-bottom: 15px; }
-        .selection-header img { width: 70px; border-radius: 8px; margin-bottom: 5px; box-shadow: 0 0 10px rgba(0, 229, 255, 0.3); border: 1px solid var(--color-cyan);}
+        .selection-header img { width: 70px; border-radius: 8px; margin-bottom: 5px; border: 1px solid var(--color-cyan);}
         .top-info-row { display: flex; gap: 10px; margin-bottom: 15px;}
         .info-box { background: var(--panel-bg); border: 1px solid var(--glass-border); border-radius: 8px; padding: 8px; flex: 1; text-align: center;}
         .info-box h4 { margin: 0; font-size: 9px; color: var(--text-muted); font-family: 'Orbitron';}
         .info-box div { font-size: 18px; font-family: 'Orbitron'; color: var(--color-cyan); font-weight: bold; margin-top: 4px;}
-
         .stake-info { display: flex; justify-content: space-between; margin-bottom: 10px; color: var(--color-gold); font-family: 'Orbitron'; font-weight: bold; font-size: 12px;}
-        
         .card-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; padding-bottom: 20px; }
         .select-btn { background: var(--panel-bg); border: 1px solid var(--glass-border); color: var(--text-main); padding: 10px 0; border-radius: 6px; font-weight: bold; font-size: 11px; text-align: center; transition: 0.2s; }
         .select-btn.selected { background: var(--color-cyan); color: #000; transform: scale(1.1); box-shadow: 0 0 10px var(--color-cyan); z-index: 2;} 
         .select-btn.taken { background: rgba(255, 23, 68, 0.4); border-color: var(--color-red); color: #fff; pointer-events: none; } 
-
         .game-room { display: flex; gap: 8px; height: calc(100vh - 150px); }
         .left-panel { flex: 1; display: flex; flex-direction: column; background: var(--panel-bg); border: 1px solid var(--glass-border); border-radius: 12px; padding: 8px; }
         .letters-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 8px; text-align: center; font-weight: 900; font-size: 16px; font-family: 'Orbitron'; color: var(--color-cyan);}
         .number-grid { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; overflow-y: auto;}
         .num-cell { background: rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--text-muted); border-radius: 4px; transition: 0.3s; }
         .num-cell.called { background: var(--color-cyan); color: #000; box-shadow: 0 0 5px var(--color-cyan); font-weight: bold;}
-        .num-cell.last-called { transform: scale(1.1); border: 1px solid #fff; z-index: 2;}
-
         .right-panel { flex: 1.2; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
         .last-num-box { background: var(--panel-bg); border: 1px solid var(--glass-border); border-radius: 10px; padding: 8px; display: flex; justify-content: space-between; align-items: center;}
         .last-num-box h4 { margin: 0; font-size: 10px; color: var(--text-muted);}
         .last-num-box .big-num { font-size: 26px; font-weight: 900; font-family: 'Orbitron'; color: var(--color-cyan); }
         .voice-btn { background: #2a1a45; border: 1px solid var(--color-cyan); border-radius: 50%; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; font-size: 14px; cursor: pointer;}
-
         .recent-vertical { height: 60px; background: var(--panel-bg); border: 1px solid var(--glass-border); border-radius: 10px; padding: 5px; display: flex; flex-direction: column; align-items: center; gap: 4px; overflow-y: auto; }
         .recent-vertical .r-ball { width: 22px; height: 22px; border-radius: 50%; background: var(--color-cyan); color: #000; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 10px; font-family: 'Orbitron'; flex-shrink: 0; }
-
         .cards-container { flex: 1; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 10px; }
         .bingo-card-wrapper { min-width: 100%; scroll-snap-align: center; display: flex; flex-direction: column; position: relative;}
         .almost-badge { position: absolute; top: -5px; right: -5px; background: var(--color-red); color: #fff; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 900; font-family: 'Orbitron'; box-shadow: 0 0 15px var(--color-red); z-index: 10; animation: pulseRed 1s infinite; border: 2px solid #fff; }
-        
         .card-header { text-align: center; font-family: 'Orbitron'; font-weight: bold; color: var(--color-cyan); margin-bottom: 4px; font-size: 12px;}
         .bingo-card { background: var(--panel-bg); border: 1px solid var(--glass-border); border-radius: 10px; padding: 6px; display: flex; flex-direction: column; justify-content: center; flex: 1; }
         .bingo-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; margin-bottom: 2px;}
         .bingo-cell { background: rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: bold; border-radius: 4px; aspect-ratio: 1; color: var(--text-muted); }
         .bingo-cell.marked { background: var(--color-cyan); color: #000; }
         .bingo-cell.free { background: var(--color-gold); color: #000; font-size: 9px;}
-
-        /* BOTTOM NAV */
-        .bottom-nav { 
-            position: fixed; bottom: 0; left: 0; width: 100%; 
-            display: flex; justify-content: space-around; background: #0a0914; 
-            border-top: 1px solid var(--glass-border); padding: 10px 0; z-index: 1000; 
-            font-size: 11px; color: var(--text-muted); 
-        }
-        .bottom-nav div { display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; width: 33%;}
-        .bottom-nav .active { color: var(--color-orange); }
-        .bottom-nav .icon { font-size: 18px; }
 
         /* FORMS */
         .form-container { background: var(--panel-bg); border: 1px solid var(--glass-border); border-radius: 12px; padding: 12px; margin-bottom: 15px;}
@@ -216,88 +203,87 @@
         <img src="/logo.png" alt="Riva Bingo" class="splash-img">
     </div>
 
-    <div class="top-header" id="main-header">
-        <div class="logo-area">
-            <div class="logo-icon">👑</div>
-            <div class="logo-text">RIVA <span>GAMES</span></div>
-        </div>
-        <div class="status-badge">
-            <div class="status-dot"></div> ONLINE
-        </div>
-    </div>
-
     <!-- 1. HOME SCREEN -->
     <div id="screen-home" class="screen active">
         
-        <div class="welcome-msg">Welcome back, <span id="welcome-name">Player</span></div>
-
-        <!-- Balance Card Haaromsame -->
-        <div class="balance-card-hub">
-            <div class="bal-header-row">
-                <h3>AVAILABLE BALANCE</h3>
-                <div class="eye-icon" id="eye-btn" onclick="toggleBalance()">👁️</div>
+        <!-- Top Header -->
+        <div class="top-header-custom">
+            <div class="header-left">
+                <div class="logo-area">
+                    <div class="logo-icon">👑</div>
+                    <div class="logo-text">RIVA <span>GAMES</span></div>
+                </div>
+                <div class="welcome-msg">Welcome back, <span id="welcome-name">Player</span></div>
             </div>
-            <div class="total-bal" id="home-bal">0.00 ETB</div>
             
-            <div class="divider"></div>
-            
-            <div class="bonus-row">
-                <span>BONUS BALANCE</span> <!-- ASKKII JIJJIIRAME -->
-                <div class="bonus-val" id="home-bonus">0 ETB</div>
+            <div class="header-right">
+                <div class="balance-card-hub">
+                    <div class="bal-header-row">
+                        <h3>BALANCE</h3>
+                        <div class="eye-icon" id="eye-btn" onclick="toggleBalance()">👁️</div>
+                    </div>
+                    <div class="total-bal" id="home-bal">0.00 ETB</div>
+                    <div class="divider"></div>
+                    <div class="bonus-row">
+                        <span>BONUS BALANCE</span>
+                        <div class="bonus-val" id="home-bonus">0 ETB</div>
+                    </div>
+                </div>
             </div>
         </div>
 
-        <!-- Games Grid Haaromsame -->
+        <!-- Our Games Grid -->
         <div class="section-header">
             <h3>Our Games</h3>
-            <span>MORE ></span>
+            <span>View all ></span>
         </div>
 
-        <div class="featured-games">
-            <!-- Riva Bingo -->
-            <div class="game-card-large game-riva" onclick="startBingo()">
-                <div class="game-info">
-                    <h4>Riva Bingo</h4>
-                    <span>Play Now 🎰</span>
-                </div>
-                <div class="icon">🎰</div>
+        <div class="games-grid">
+            <!-- Riva Bingo: Suuraa logo.png uffateera -->
+            <div class="game-tile tile-bingo" onclick="startBingo()">
+                <img src="/logo.png" alt="Riva Bingo" style="width: 35px; height: 35px; border-radius: 8px; object-fit: contain;">
+                <h4>RIVA BINGO</h4>
             </div>
+            
             <!-- Riva Aviator -->
-            <div class="game-card-large game-aviator" onclick="alert('Coming Soon! ✈️')">
-                <div class="game-info">
-                    <h4>Riva Aviator</h4>
-                    <span>Coming Soon ✈️</span>
-                </div>
+            <div class="game-tile tile-aviator" onclick="alert('Coming Soon! ✈️')">
                 <div class="icon">✈️</div>
+                <h4>RIVA AVIATOR</h4>
             </div>
-        </div>
-
-        <!-- Other Games (Icons Only) -->
-        <div class="other-games-grid">
-            <div class="game-icon-card" onclick="alert('Coming Soon!')">👑</div>
-            <div class="game-icon-card" onclick="alert('Coming Soon!')">🎲</div>
-            <div class="game-icon-card" onclick="alert('Coming Soon!')">🟧</div>
-            <div class="game-icon-card" onclick="alert('Coming Soon!')">🔵</div>
-            <div class="game-icon-card" onclick="alert('Coming Soon!')">♠️</div>
-            <div class="game-icon-card" onclick="alert('Coming Soon!')">➕</div>
+            
+            <!-- Geemiwwan kaan: Mallattoo 🎮 qofa qabu -->
+            <div class="game-tile tile-green" onclick="alert('Coming Soon!')">
+                <div class="icon" style="font-size: 35px;">🎮</div>
+            </div>
+            <div class="game-tile tile-orange" onclick="alert('Coming Soon!')">
+                <div class="icon" style="font-size: 35px;">🎮</div>
+            </div>
+            <div class="game-tile tile-blue" onclick="alert('Coming Soon!')">
+                <div class="icon" style="font-size: 35px;">🎮</div>
+            </div>
+            <div class="game-tile tile-purple" onclick="alert('Coming Soon!')">
+                <div class="icon" style="font-size: 35px;">🎮</div>
+            </div>
         </div>
 
         <!-- Account Status -->
-        <div class="account-status">
-            <div class="acc-item">
+        <div class="account-status-new">
+            <div class="acc-row">
                 <span>ACCOUNT STATUS</span>
-                <div class="val active">ACTIVE</div>
+                <div class="status-pill">ACTIVE</div>
             </div>
-            <div class="acc-item" style="align-items: flex-end;">
+            <div class="acc-divider"></div>
+            <div class="acc-row">
                 <span>YOUR RANK</span>
-                <div class="val rank">BRONZE ⭐</div>
+                <div class="rank-text">BRONZE ⭐</div>
             </div>
         </div>
+
     </div>
 
     <!-- 2. PROFILE SCREEN -->
     <div id="screen-profile" class="screen">
-        <div class="profile-header">
+        <div class="profile-header" style="margin-top: 20px;">
             <div class="profile-avatar"><img src="/logo.png" alt="Riva Bingo"></div>
             <div class="profile-name" id="prof-name">Player</div>
             <div class="profile-phone" id="prof-phone">📱 Loading...</div>
@@ -363,7 +349,7 @@
     <!-- 3. BINGO GAME SCREEN -->
     <div id="screen-game" class="screen">
         <div id="view-selection">
-            <div class="selection-header">
+            <div class="selection-header" style="margin-top:15px;">
                 <img src="/logo.png" alt="Riva Bingo">
             </div>
             <div class="top-info-row">
@@ -396,9 +382,15 @@
 
     <!-- BOTTOM NAV -->
     <div class="bottom-nav" id="bottom-nav">
-        <div class="active" onclick="switchTab('home')" id="nav-home"><div class="icon">🏠</div>Home</div>
-        <div onclick="switchTab('profile')" id="nav-bonuses"><div class="icon">🎁</div>Bonuses</div>
-        <div onclick="switchTab('profile')" id="nav-profile"><div class="icon">👤</div>Profile</div>
+        <div class="active" onclick="switchTab('home')" id="nav-home">
+            <div class="icon">🏠</div>Home
+        </div>
+        <div onclick="switchTab('profile')" id="nav-bonuses">
+            <div class="icon">👑</div>Bonuses
+        </div>
+        <div onclick="switchTab('profile')" id="nav-profile">
+            <div class="icon">👤</div>Profile
+        </div>
     </div>
 
     <div id="winner-overlay" class="hidden">
@@ -466,7 +458,6 @@
         function switchTab(tab) {
             document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
             document.querySelectorAll('.bottom-nav div').forEach(n => n.classList.remove('active'));
-            document.getElementById('main-header').classList.remove('hidden');
             
             if(tab === 'home') { 
                 document.getElementById('screen-home').classList.add('active'); 
@@ -475,12 +466,12 @@
             }
             if(tab === 'profile') { 
                 document.getElementById('screen-profile').classList.add('active'); 
-                document.getElementById('nav-profile').classList.add('active'); 
+                document.getElementById('nav-bonuses').classList.add('active'); 
                 window.scrollTo(0,0); 
             }
             if(tab === 'game') { 
                 document.getElementById('screen-game').classList.add('active'); 
-                document.getElementById('main-header').classList.add('hidden'); 
+                document.querySelectorAll('.bottom-nav div').forEach(n => n.classList.remove('active'));
                 window.scrollTo(0,0);
             }
         }
