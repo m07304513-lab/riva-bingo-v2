@@ -69,7 +69,7 @@ const TaskSchema = new mongoose.Schema({
 });
 const Task = mongoose.model('Task', TaskSchema);
 
-// 🟢 HAARAA: MENU ITEM SCHEMA
+// 🟢 MENU ITEM SCHEMA (Kun amma jiru)
 const MenuItemSchema = new mongoose.Schema({
     title: String,
     subtitle: String,
@@ -112,33 +112,47 @@ bot.start(async (ctx) => {
     await showMainMenu(ctx);
 });
 
+// 🟢 HAAROMSAME: CONTACT HANDLER
 bot.on('contact', async (ctx) => {
     let user = await User.findOne({ telegramId: ctx.from.id });
     if (!user) user = new User({ telegramId: ctx.from.id, firstName: ctx.from.first_name });
     user.phone = ctx.message.contact.phone_number;
     await user.save();
-    ctx.reply(`✅ Phone saved: ${user.phone}`);
-    await showMainMenu(ctx);
+    
+    const successMsg = `✅ <b>Phone Verified Successfully!</b>\n\n🎉 <b>Welcome to Riva Bingo, ${user.firstName}!</b>\n📱 Phone: <code>${user.phone}</code>\n💰 Bonus: <b>15 ETB</b> added to your account.\n\n👇 <i>Use the menu below to start playing!</i>`;
+    await showMainMenu(ctx, successMsg);
 });
 
-async function showMainMenu(ctx) {
+// 🟢 HAAROMSAME: MAIN MENU (Web App button dabalameera)
+async function showMainMenu(ctx, customText = null) {
     const admin = await checkAdmin(ctx.from.id);
     let keyboard = [
         [{ text: '🎮 Play / ጨዋታ' }, { text: '💰 Deposit / ገንዘብ ማስገባት' }],
         [{ text: '📊 Balance / ቀሪ ሂሳብ' }, { text: '💸 Withdraw / ገንዘብ ማውጣት' }],
-        [{ text: '❓ Help / እርዳታ' }, { text: '📢 Channel / ቻናል' }]
+        [{ text: '❓ Help / እርዳታ' }, { text: '📢 Channel / ቻናል' }],
+        [Markup.button.webApp('🚀 OPEN RIVA BINGO', WEB_APP_URL)]
     ];
     if (admin) {
         keyboard.push([Markup.button.webApp('👨‍💻 Admin Panel', `${WEB_APP_URL}/admin.html?id=${ctx.from.id}`)]);
     }
-    ctx.replyWithHTML(`👇 Menu`, Markup.keyboard(keyboard).resize());
+    
+    const text = customText || `👇 <b>Main Menu</b>`;
+    ctx.replyWithHTML(text, Markup.keyboard(keyboard).resize());
 }
 
+// 🟢 HAAROMSAME: PLAY HANDLER
 bot.hears(['🎮 Play / ጨዋታ'], async (ctx) => {
     const user = await User.findOne({ telegramId: ctx.from.id });
     const totalBal = (user?.mainBalance || 0) + (user?.playBalance || 0);
-    ctx.replyWithHTML(`🎮 <b>Start Game</b>\n💰 <b>Balance:</b> ${totalBal} ETB\n\n👉 Stake: 10 ETB`,
-        Markup.inlineKeyboard([[Markup.button.webApp('🎮 OPEN GAME', WEB_APP_URL)]]));
+    
+    const playMsg = `🎮 <b>RIVA BINGO GAME</b>\n\n` +
+                    `👤 Player: <b>${user.firstName}</b>\n` +
+                    `💰 Total Balance: <b>${totalBal} ETB</b>\n` +
+                    `📉 Stake per Card: <b>10 ETB</b>\n\n` +
+                    `👇 <i>Click the button below to open the game and select your cards!</i>`;
+                    
+    ctx.replyWithHTML(playMsg,
+        Markup.inlineKeyboard([[Markup.button.webApp('🎮 ENTER GAME ROOM', WEB_APP_URL)]]));
 });
 
 bot.hears(['📊 Balance / ቀሪ ሂሳብ'], async (ctx) => {
@@ -177,7 +191,7 @@ bot.action(/process_(approve|reject)_(.+)/, async (ctx) => {
 bot.launch().catch(err => console.error("Bot Error:", err));
 app.use(express.static('public'));
 
-// 🟢 GAME LOGIC
+// 🟢 GAME LOGIC (Akka duraatti)
 let roomState = { players: 0, timer: 40, isGameRunning: false, calledNumbers: [], globalSelectedCards: [] };
 let timerInterval = null; let gameInterval = null;
 
@@ -261,7 +275,7 @@ io.on('connection', (socket) => {
         socket.emit('deposit_info', { account: acc?acc.value:"0918195785", name: name?name.value:"Hailemichael" });
     });
     
-    // 🟢 HAARAA: USER GET MENUS
+    // 🟢 USER GET MENUS (Kan amma jiru)
     socket.on('get_menu_items', async () => {
         const menus = await MenuItem.find({ isActive: true }).sort({ order: 1 });
         socket.emit('menu_items_data', menus);
@@ -412,7 +426,7 @@ io.on('connection', (socket) => {
         socket.emit('admin_get_dashboard', data.adminId);
     });
 
-    // 🟢 HAARAA: ADMIN MENU MANAGER EVENTS
+    // 🟢 ADMIN MENU MANAGER EVENTS
     socket.on('admin_get_menus', async (adminId) => {
         const admin = await checkAdmin(adminId);
         if (!admin) return;
