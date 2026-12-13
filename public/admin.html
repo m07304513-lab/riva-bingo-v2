@@ -39,11 +39,15 @@
         .btn { padding: 10px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; width: 100%; font-size: 13px; margin-bottom: 10px; transition: 0.2s;}
         .btn:active { transform: scale(0.98); }
         .btn-primary { background: var(--cyan); color: #000; } .btn-danger { background: var(--red); color: #fff; } .btn-gold { background: var(--gold); color: #000; }
-        .btn-small { padding: 5px 8px; font-size: 10px; width: auto; margin: 0;}
+        .btn-small { padding: 4px 8px; font-size: 10px; width: auto; margin: 0;}
         
         .section-title { color: var(--gold); margin: 15px 0 10px 0; font-size: 14px; font-family: 'Orbitron'; border-bottom: 1px solid rgba(255,202,40,0.3); padding-bottom: 5px;}
         .status-approved { color: var(--green); font-weight: bold; } .status-rejected { color: var(--red); font-weight: bold; } .status-pending { color: var(--gold); font-weight: bold; }
         .hidden { display: none !important; }
+
+        .filter-bar { display: flex; gap: 5px; margin-bottom: 10px; overflow-x: auto; padding-bottom: 5px;}
+        .filter-btn { background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: #fff; padding: 5px 10px; border-radius: 20px; font-size: 10px; cursor: pointer;}
+        .filter-btn.active { background: var(--cyan); color: #000; font-weight: bold; border-color: var(--cyan);}
     </style>
 </head>
 <body>
@@ -52,7 +56,7 @@
         <div class="tab active" onclick="switchPage('dashboard', this)">📊 Dash</div>
         <div class="tab" onclick="switchPage('txs', this)">💸 Txs</div>
         <div class="tab" onclick="switchPage('players', this)">👥 Players</div>
-        <div class="tab" onclick="switchPage('menu', this)">📋 Menus</div> <!-- HAARAA -->
+        <div class="tab" onclick="switchPage('menu', this)">📋 Menus</div>
         <div class="tab" onclick="switchPage('tasks', this)">🎁 Tasks</div>
         <div class="tab" onclick="switchPage('settings', this)">⚙️ Settings</div>
     </div>
@@ -81,9 +85,17 @@
 
         <!-- TRANSACTIONS -->
         <div id="page-txs" class="page">
-            <h3 class="section-title">All Transactions (Last 100)</h3>
+            <h3 class="section-title">Transactions</h3>
+            
+            <div class="filter-bar">
+                <div class="filter-btn active" onclick="filterTxs('all', this)">All</div>
+                <div class="filter-btn" onclick="filterTxs('pending', this)">Pending</div>
+                <div class="filter-btn" onclick="filterTxs('approved', this)">Approved</div>
+                <div class="filter-btn" onclick="filterTxs('rejected', this)">Rejected</div>
+            </div>
+
             <div class="table-container">
-                <table id="all-tx-table"><tr><th>User</th><th>Type</th><th>Amt</th><th>Status</th></tr></table>
+                <table id="all-tx-table"><tr><th>User</th><th>Type</th><th>Amt</th><th>Status</th><th>Action</th></tr></table>
             </div>
         </div>
 
@@ -95,7 +107,7 @@
             
             <div id="search-results" class="hidden">
                 <div class="table-container">
-                    <table id="search-table"><tr><th>Name</th><th>ID/Phone</th><th>Main</th><th>Play</th></tr></table>
+                    <table id="search-table"><tr><th>Name</th><th>ID/Phone</th><th>Main/Play</th><th>Status</th><th>Ban</th></tr></table>
                 </div>
             </div>
 
@@ -103,30 +115,28 @@
             <div class="form-group"><label>Player ID</label><input type="text" id="bonus-id"></div>
             <div class="form-group"><label>Amount</label><input type="number" id="bonus-amount"></div>
             <div class="form-group"><label>Type</label><select id="bonus-type"><option value="true">Bonus (Play)</option><option value="false">Main</option></select></div>
-            <button class="btn btn-gold" onclick="giveBonus()">💰 Apply</button>
+            <button class="btn btn-gold" onclick="giveBonus()">💰 Apply Bonus</button>
         </div>
 
-        <!-- NEW: MENU MANAGER -->
+        <!-- MENU MANAGER -->
         <div id="page-menu" class="page">
             <h3 class="section-title">Add New Menu Item</h3>
-            <div class="form-group"><label>Title (e.g. Daily Login Bonus)</label><input type="text" id="menu-title"></div>
-            <div class="form-group"><label>Subtitle (Optional)</label><input type="text" id="menu-subtitle" placeholder="e.g. Claim your +50 ETB"></div>
-            <div class="form-group"><label>Icon (Emoji)</label><input type="text" id="menu-icon" placeholder="🎁" style="width: 60px; text-align: center;"></div>
+            <div class="form-group"><label>Title</label><input type="text" id="menu-title"></div>
+            <div class="form-group"><label>Subtitle</label><input type="text" id="menu-subtitle" placeholder="Optional"></div>
+            <div class="form-group"><label>Icon (Emoji)</label><input type="text" id="menu-icon" placeholder="🎁"></div>
             <div class="form-group">
-                <label>Section (Where to show)</label>
+                <label>Section</label>
                 <select id="menu-section">
                     <option value="bonus">Bonus Center</option>
                     <option value="activity">My Activity</option>
                 </select>
             </div>
-            <div class="form-group"><label>Action (System identifier)</label><input type="text" id="menu-action" placeholder="e.g. daily_bonus, link, info"></div>
+            <div class="form-group"><label>Action (System ID)</label><input type="text" id="menu-action" placeholder="e.g. daily_bonus, link, info"></div>
             <button class="btn btn-primary" onclick="addMenuItem()">+ Add Menu</button>
 
             <h3 class="section-title">Manage Menus</h3>
             <div class="table-container">
-                <table id="menu-table">
-                    <tr><th>Title</th><th>Section</th><th>Action</th><th>Status</th><th>Delete</th></tr>
-                </table>
+                <table id="menu-table"><tr><th>Title</th><th>Section</th><th>Status</th><th>Delete</th></tr></table>
             </div>
         </div>
 
@@ -137,6 +147,11 @@
             <div class="form-group"><label>Reward (ETB)</label><input type="number" id="task-reward" placeholder="10"></div>
             <button class="btn btn-primary" onclick="createTask()">+ Create Task</button>
 
+            <h3 class="section-title">Existing Tasks</h3>
+            <div class="table-container">
+                <table id="task-list-table"><tr><th>Task Title</th><th>Reward</th><th>Action</th></tr></table>
+            </div>
+
             <h3 class="section-title">Broadcast Message</h3>
             <div class="form-group"><textarea id="broadcast-msg" rows="3" placeholder="Message to all users..."></textarea></div>
             <button class="btn btn-gold" onclick="sendBroadcast()">📢 Send Broadcast</button>
@@ -144,10 +159,13 @@
 
         <!-- SETTINGS -->
         <div id="page-settings" class="page">
-            <h3 class="section-title">Deposit Account</h3>
-            <div class="form-group"><label>Account Number</label><input type="text" id="set-account"></div>
+            <h3 class="section-title">App Settings</h3>
+            <div class="form-group"><label>Deposit Account Number</label><input type="text" id="set-account"></div>
             <div class="form-group"><label>Account Name</label><input type="text" id="set-name"></div>
-            <button class="btn btn-primary" onclick="saveSettings()">💾 Save</button>
+            <div class="form-group"><label>Min Deposit (ETB)</label><input type="number" id="set-min-dep"></div>
+            <div class="form-group"><label>Max Withdraw (ETB)</label><input type="number" id="set-max-with"></div>
+            <div class="form-group"><label>Telegram Channel Link</label><input type="text" id="set-channel" placeholder="https://t.me/..."></div>
+            <button class="btn btn-primary" onclick="saveSettings()">💾 Save All Settings</button>
         </div>
     </div>
 
@@ -155,6 +173,7 @@
         const tg = window.Telegram.WebApp; tg.expand();
         const socket = io();
         let myId = new URLSearchParams(window.location.search).get('id') || tg.initDataUnsafe?.user?.id?.toString();
+        let allTxs = []; // Kuusaa tajaajila hundaaf
 
         if (myId) socket.emit('admin_get_dashboard', myId);
         else document.body.innerHTML = "<h1 style='text-align:center; color:red;'>Access Denied</h1>";
@@ -166,7 +185,8 @@
             el.classList.add('active');
             
             if(pageId === 'txs') socket.emit('admin_get_all_txs', myId);
-            if(pageId === 'menu') socket.emit('admin_get_menus', myId); // HAARAA
+            if(pageId === 'menu') socket.emit('admin_get_menus', myId);
+            if(pageId === 'tasks') socket.emit('admin_get_tasks', myId); // HAARAA
         }
 
         socket.on('admin_main_dashboard', (data) => {
@@ -183,33 +203,90 @@
             subTable.innerHTML = '<tr><th>Name</th><th>ID</th><th>Action</th></tr>';
             data.subAdmins.forEach(s => { subTable.innerHTML += `<tr><td>${s.name}</td><td>${s.telegramId}</td><td>${s.isActive ? `<button class="btn btn-danger btn-small" onclick="removeSub('${s.telegramId}')">Remove</button>` : 'Inactive'}</td></tr>`; });
 
-            document.getElementById('set-account').value = data.settings.account;
-            document.getElementById('set-name').value = data.settings.name;
+            // Settings kuusi
+            document.getElementById('set-account').value = data.settings.account || '';
+            document.getElementById('set-name').value = data.settings.name || '';
+            document.getElementById('set-min-dep').value = data.settings.minDeposit || 30;
+            document.getElementById('set-max-with').value = data.settings.maxWithdraw || 10000;
+            document.getElementById('set-channel').value = data.settings.channelLink || '';
         });
 
+        // TRANSACTIONS LOGIC
         socket.on('admin_all_txs', (txs) => {
-            const table = document.getElementById('all-tx-table');
-            table.innerHTML = '<tr><th>User</th><th>Type</th><th>Amt</th><th>Status</th></tr>';
-            txs.forEach(t => { table.innerHTML += `<tr><td>${t.userName}</td><td>${t.type}</td><td>${t.amount}</td><td class="status-${t.status}">${t.status}</td></tr>`; });
+            allTxs = txs;
+            renderTxs(txs);
         });
 
-        // MENU MANAGER LOGIC HAARAA
+        function renderTxs(txsToRender) {
+            const table = document.getElementById('all-tx-table');
+            table.innerHTML = '<tr><th>User</th><th>Type</th><th>Amt</th><th>Status</th><th>Action</th></tr>';
+            txsToRender.forEach(t => { 
+                let actionHtml = '-';
+                if(t.status === 'pending') {
+                    actionHtml = `<button class="btn btn-small" style="background:var(--green); color:#000; margin-right:2px;" onclick="processTx('${t._id}', 'approve')">✔</button>
+                                  <button class="btn btn-small btn-danger" onclick="processTx('${t._id}', 'reject')">✖</button>`;
+                }
+                table.innerHTML += `<tr>
+                    <td>${t.userName}</td><td>${t.type}</td><td>${t.amount}</td>
+                    <td class="status-${t.status}">${t.status}</td>
+                    <td>${actionHtml}</td>
+                </tr>`; 
+            });
+        }
+
+        function filterTxs(status, el) {
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            el.classList.add('active');
+            if(status === 'all') renderTxs(allTxs);
+            else renderTxs(allTxs.filter(t => t.status === status));
+        }
+
+        function processTx(txId, action) {
+            if(confirm(`Are you sure you want to ${action} this transaction?`)) {
+                socket.emit('admin_process_tx', { adminId: myId, txId, action });
+            }
+        }
+
+        // PLAYERS LOGIC
+        function searchPlayer() {
+            const q = document.getElementById('search-query').value;
+            if(q) socket.emit('admin_search_player', { adminId: myId, query: q });
+        }
+
+        socket.on('admin_search_results', (players) => {
+            document.getElementById('search-results').classList.remove('hidden');
+            const table = document.getElementById('search-table');
+            table.innerHTML = '<tr><th>Name</th><th>ID/Phone</th><th>Main/Play</th><th>Status</th><th>Ban</th></tr>';
+            players.forEach(p => { 
+                const status = p.isBanned ? '<span style="color:red;">BANNED</span>' : '<span style="color:green;">ACTIVE</span>';
+                const banBtn = p.isBanned 
+                    ? `<button class="btn btn-small" style="background:var(--cyan); color:#000;" onclick="toggleBan('${p.telegramId}')">Unban</button>`
+                    : `<button class="btn btn-small btn-danger" onclick="toggleBan('${p.telegramId}')">Ban</button>`;
+                
+                table.innerHTML += `<tr><td>${p.firstName}</td><td>${p.phone || p.telegramId}</td><td>${p.mainBalance} / ${p.playBalance}</td><td>${status}</td><td>${banBtn}</td></tr>`; 
+            });
+        });
+
+        function toggleBan(id) { socket.emit('admin_toggle_ban', { adminId: myId, targetId: id }); }
+
+        function giveBonus() {
+            const id = document.getElementById('bonus-id').value;
+            const amount = document.getElementById('bonus-amount').value;
+            const isBonus = document.getElementById('bonus-type').value === 'true';
+            if(id && amount) socket.emit('admin_give_bonus', { adminId: myId, targetId: id, amount: amount, isBonus: isBonus });
+        }
+
+        // MENU MANAGER LOGIC
         socket.on('admin_menus_data', (menus) => {
             const table = document.getElementById('menu-table');
-            table.innerHTML = '<tr><th>Title</th><th>Section</th><th>Action</th><th>Status</th><th>Delete</th></tr>';
-            
+            table.innerHTML = '<tr><th>Title</th><th>Section</th><th>Status</th><th>Delete</th></tr>';
             menus.forEach(m => {
                 const statusBtn = m.isActive 
                     ? `<button class="btn btn-small" style="background:var(--green); color:#000;" onclick="toggleMenu('${m._id}')">Active</button>`
                     : `<button class="btn btn-small" style="background:var(--muted); color:#fff;" onclick="toggleMenu('${m._id}')">Inactive</button>`;
                 
-                table.innerHTML += `<tr>
-                    <td style="font-weight:bold;">${m.icon} ${m.title}</td>
-                    <td>${m.section === 'bonus' ? 'Bonus' : 'Activity'}</td>
-                    <td>${m.action}</td>
-                    <td>${statusBtn}</td>
-                    <td><button class="btn btn-danger btn-small" onclick="deleteMenu('${m._id}')">Del</button></td>
-                </tr>`;
+                table.innerHTML += `<tr><td style="font-weight:bold;">${m.icon} ${m.title}</td><td>${m.section}</td><td>${statusBtn}</td>
+                    <td><button class="btn btn-danger btn-small" onclick="deleteMenu('${m._id}')">Del</button></td></tr>`;
             });
         });
 
@@ -219,44 +296,24 @@
             const icon = document.getElementById('menu-icon').value;
             const section = document.getElementById('menu-section').value;
             const action = document.getElementById('menu-action').value;
-            
             if(!title || !icon || !action) return alert("Please fill Title, Icon, and Action!");
             socket.emit('admin_add_menu', { adminId: myId, title, subtitle, icon, section, action });
-            
-            // Clear fields
-            document.getElementById('menu-title').value = '';
-            document.getElementById('menu-subtitle').value = '';
-            document.getElementById('menu-icon').value = '';
-            document.getElementById('menu-action').value = '';
+            document.getElementById('menu-title').value = ''; document.getElementById('menu-subtitle').value = '';
+            document.getElementById('menu-icon').value = ''; document.getElementById('menu-action').value = '';
         }
 
-        function deleteMenu(id) {
-            if(confirm("Are you sure you want to delete this menu item?")) socket.emit('admin_delete_menu', { adminId: myId, id });
-        }
+        function deleteMenu(id) { if(confirm("Delete this menu?")) socket.emit('admin_delete_menu', { adminId: myId, id }); }
+        function toggleMenu(id) { socket.emit('admin_toggle_menu', { adminId: myId, id }); }
 
-        function toggleMenu(id) {
-            socket.emit('admin_toggle_menu', { adminId: myId, id });
-        }
-        // DHUMA
-
-        function searchPlayer() {
-            const q = document.getElementById('search-query').value;
-            if(q) socket.emit('admin_search_player', { adminId: myId, query: q });
-        }
-
-        socket.on('admin_search_results', (players) => {
-            document.getElementById('search-results').classList.remove('hidden');
-            const table = document.getElementById('search-table');
-            table.innerHTML = '<tr><th>Name</th><th>ID/Phone</th><th>Main</th><th>Play</th></tr>';
-            players.forEach(p => { table.innerHTML += `<tr><td>${p.firstName}</td><td>${p.phone || p.telegramId}</td><td>${p.mainBalance}</td><td>${p.playBalance}</td></tr>`; });
+        // TASKS LOGIC
+        socket.on('admin_tasks_data', (tasks) => {
+            const table = document.getElementById('task-list-table');
+            table.innerHTML = '<tr><th>Task Title</th><th>Reward</th><th>Action</th></tr>';
+            tasks.forEach(t => {
+                table.innerHTML += `<tr><td>${t.title}</td><td>${t.reward} ETB</td>
+                    <td><button class="btn btn-danger btn-small" onclick="deleteTask('${t._id}')">Del</button></td></tr>`;
+            });
         });
-
-        function giveBonus() {
-            const id = document.getElementById('bonus-id').value;
-            const amount = document.getElementById('bonus-amount').value;
-            const isBonus = document.getElementById('bonus-type').value === 'true';
-            if(id && amount) socket.emit('admin_give_bonus', { adminId: myId, targetId: id, amount: amount, isBonus: isBonus });
-        }
 
         function createTask() {
             const title = document.getElementById('task-title').value;
@@ -264,15 +321,24 @@
             if(title && reward) socket.emit('admin_create_task', { adminId: myId, title, reward });
         }
 
+        function deleteTask(id) { if(confirm("Delete this task?")) socket.emit('admin_delete_task', { adminId: myId, id }); }
+
         function sendBroadcast() {
             const msg = document.getElementById('broadcast-msg').value;
             if(msg) socket.emit('admin_broadcast', { adminId: myId, msg });
         }
 
+        // SETTINGS LOGIC
         function saveSettings() {
-            const acc = document.getElementById('set-account').value;
-            const name = document.getElementById('set-name').value;
-            socket.emit('admin_save_settings', { adminId: myId, account: acc, name: name });
+            const data = {
+                adminId: myId,
+                account: document.getElementById('set-account').value,
+                name: document.getElementById('set-name').value,
+                minDeposit: parseInt(document.getElementById('set-min-dep').value),
+                maxWithdraw: parseInt(document.getElementById('set-max-with').value),
+                channelLink: document.getElementById('set-channel').value
+            };
+            socket.emit('admin_save_settings', data);
         }
 
         function addSubAdmin() {
@@ -281,8 +347,14 @@
         }
         function removeSub(id) { if(confirm("Remove this Sub-Admin?")) socket.emit('admin_remove_sub', { adminId: myId, targetId: id }); }
 
-        socket.on('admin_action_msg', (msg) => { alert(msg); socket.emit('admin_get_dashboard', myId); });
+        socket.on('admin_action_msg', (msg) => { 
+            alert(msg); 
+            socket.emit('admin_get_dashboard', myId); 
+            // Yeroo jijjiiramni uumamu, paajii ammaa irra jiru haaromsi
+            socket.emit('admin_get_all_txs', myId);
+            socket.emit('admin_get_tasks', myId);
+        });
         socket.on('admin_unauthorized', () => document.body.innerHTML = "<h1 style='text-align:center; color:red;'>Access Denied</h1>");
     </script>
 </body>
-</html>
+    </html>
