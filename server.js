@@ -41,6 +41,7 @@ const UserSchema = new mongoose.Schema({
     phone: String,
     mainBalance: { type: Number, default: 0 },
     playBalance: { type: Number, default: 15 },
+    isBanned: { type: Boolean, default: false }, // HAARAA
     lastClaim: { type: Date, default: null }
 });
 const User = mongoose.model('User', UserSchema);
@@ -69,7 +70,6 @@ const TaskSchema = new mongoose.Schema({
 });
 const Task = mongoose.model('Task', TaskSchema);
 
-// 🟢 MENU ITEM SCHEMA (Kun amma jiru)
 const MenuItemSchema = new mongoose.Schema({
     title: String,
     subtitle: String,
@@ -112,7 +112,6 @@ bot.start(async (ctx) => {
     await showMainMenu(ctx);
 });
 
-// 🟢 HAAROMSAME: CONTACT HANDLER
 bot.on('contact', async (ctx) => {
     let user = await User.findOne({ telegramId: ctx.from.id });
     if (!user) user = new User({ telegramId: ctx.from.id, firstName: ctx.from.first_name });
@@ -123,7 +122,6 @@ bot.on('contact', async (ctx) => {
     await showMainMenu(ctx, successMsg);
 });
 
-// 🟢 HAAROMSAME: MAIN MENU (Web App button dabalameera)
 async function showMainMenu(ctx, customText = null) {
     const admin = await checkAdmin(ctx.from.id);
     let keyboard = [
@@ -135,24 +133,16 @@ async function showMainMenu(ctx, customText = null) {
     if (admin) {
         keyboard.push([Markup.button.webApp('👨‍💻 Admin Panel', `${WEB_APP_URL}/admin.html?id=${ctx.from.id}`)]);
     }
-    
     const text = customText || `👇 <b>Main Menu</b>`;
     ctx.replyWithHTML(text, Markup.keyboard(keyboard).resize());
 }
 
-// 🟢 HAAROMSAME: PLAY HANDLER
 bot.hears(['🎮 Play / ጨዋታ'], async (ctx) => {
     const user = await User.findOne({ telegramId: ctx.from.id });
+    if (user && user.isBanned) return ctx.reply("⛔ Your account has been banned. Contact support.");
     const totalBal = (user?.mainBalance || 0) + (user?.playBalance || 0);
-    
-    const playMsg = `🎮 <b>RIVA BINGO GAME</b>\n\n` +
-                    `👤 Player: <b>${user.firstName}</b>\n` +
-                    `💰 Total Balance: <b>${totalBal} ETB</b>\n` +
-                    `📉 Stake per Card: <b>10 ETB</b>\n\n` +
-                    `👇 <i>Click the button below to open the game and select your cards!</i>`;
-                    
-    ctx.replyWithHTML(playMsg,
-        Markup.inlineKeyboard([[Markup.button.webApp('🎮 ENTER GAME ROOM', WEB_APP_URL)]]));
+    const playMsg = `🎮 <b>RIVA BINGO GAME</b>\n\n👤 Player: <b>${user.firstName}</b>\n💰 Total Balance: <b>${totalBal} ETB</b>\n📉 Stake per Card: <b>10 ETB</b>\n\n👇 <i>Click the button below to open the game!</i>`;
+    ctx.replyWithHTML(playMsg, Markup.inlineKeyboard([[Markup.button.webApp('🎮 ENTER GAME ROOM', WEB_APP_URL)]]));
 });
 
 bot.hears(['📊 Balance / ቀሪ ሂሳብ'], async (ctx) => {
@@ -191,7 +181,7 @@ bot.action(/process_(approve|reject)_(.+)/, async (ctx) => {
 bot.launch().catch(err => console.error("Bot Error:", err));
 app.use(express.static('public'));
 
-// 🟢 GAME LOGIC (Akka duraatti)
+// 🟢 GAME LOGIC
 let roomState = { players: 0, timer: 40, isGameRunning: false, calledNumbers: [], globalSelectedCards: [] };
 let timerInterval = null; let gameInterval = null;
 
@@ -261,7 +251,7 @@ io.on('connection', (socket) => {
 
     socket.on('claim_daily_bonus', async (userId) => {
         const user = await User.findOne({ telegramId: userId });
-        if (!user) return;
+        if (!user || user.isBanned) return;
         const now = new Date();
         if (user.lastClaim && (now - user.lastClaim) < 24 * 60 * 60 * 1000) return socket.emit('error_msg', 'Already claimed today!');
         user.playBalance += 50; user.lastClaim = now; await user.save();
@@ -275,7 +265,6 @@ io.on('connection', (socket) => {
         socket.emit('deposit_info', { account: acc?acc.value:"0918195785", name: name?name.value:"Hailemichael" });
     });
     
-    // 🟢 USER GET MENUS (Kan amma jiru)
     socket.on('get_menu_items', async () => {
         const menus = await MenuItem.find({ isActive: true }).sort({ order: 1 });
         socket.emit('menu_items_data', menus);
@@ -289,6 +278,7 @@ io.on('connection', (socket) => {
             if(userId) { 
                 const u = await User.findOne({ telegramId: userId }); 
                 if(u) {
+                    if(u.isBanned) return socket.emit('error_msg', 'Account banned!');
                     if((u.mainBalance + u.playBalance) >= 10) {
                         let deduct = 10;
                         if (u.playBalance >= deduct) { u.playBalance -= deduct; } 
@@ -315,7 +305,7 @@ io.on('connection', (socket) => {
         const { type, amount, method, details, userId, userName } = data;
         if(type === 'withdraw') {
             const u = await User.findOne({ telegramId: userId });
-            if(!u || u.mainBalance < amount) return socket.emit('error_msg', 'Insufficient Main Balance!');
+            if(!u || u.isBanned || u.mainBalance < amount) return socket.emit('error_msg', 'Insufficient Main Balance or Banned!');
             u.mainBalance -= amount; await u.save(); socket.emit('balance_update', { main: u.mainBalance, play: u.playBalance }); 
         }
         const tx = new Transaction({ userId, userName, type, amount, method, details, status: 'pending' });
@@ -344,27 +334,77 @@ io.on('connection', (socket) => {
         };
         const recentTxs = txs.sort((a,b) => new Date(b.date) - new Date(a.date)).slice(0, 10);
         const subAdmins = await Admin.find({ role: 'sub_admin' });
+        
         const acc = await Setting.findOne({ key: 'deposit_account' });
         const name = await Setting.findOne({ key: 'deposit_name' });
-        const tasks = await Task.find();
+        const minD = await Setting.findOne({ key: 'min_deposit' });
+        const maxW = await Setting.findOne({ key: 'max_withdraw' });
+        const chan = await Setting.findOne({ key: 'channel_link' });
 
         socket.emit('admin_main_dashboard', { 
-            stats, recentTxs, subAdmins, tasks, settings: { account: acc ? acc.value : '', name: name ? name.value : '' }
+            stats, recentTxs, subAdmins, 
+            settings: { 
+                account: acc ? acc.value : '', 
+                name: name ? name.value : '',
+                minDeposit: minD ? minD.value : 30,
+                maxWithdraw: maxW ? maxW.value : 10000,
+                channelLink: chan ? chan.value : ''
+            }
         });
     });
 
+    // 🟢 ADMIN TX MANAGEMENT (HAARAA)
     socket.on('admin_get_all_txs', async (adminId) => {
         const admin = await checkAdmin(adminId);
-        if (!admin || admin.role !== 'super_admin') return;
+        if (!admin) return;
         socket.emit('admin_all_txs', await Transaction.find().sort({ date: -1 }).limit(100));
     });
 
-    socket.on('admin_search_player', async (data) => {
+    socket.on('admin_process_tx', async (data) => {
         const admin = await checkAdmin(data.adminId);
         if (!admin || admin.role !== 'super_admin') return;
+        
+        const tx = await Transaction.findOneAndUpdate(
+            { _id: data.txId, status: 'pending' }, 
+            { $set: { status: data.action === 'approve' ? 'approved' : 'rejected', processedBy: admin.telegramId, processedByName: admin.name, processedAt: new Date() } },
+            { new: true }
+        );
+        if (!tx) return socket.emit('admin_action_msg', '⚠️ Transaction not found or already processed!');
+
+        const user = await User.findOne({ telegramId: tx.userId });
+        if (user) {
+            if (data.action === 'approve') {
+                if (tx.type === 'deposit') user.mainBalance += tx.amount;
+            } else if (data.action === 'reject') {
+                if (tx.type === 'withdraw') user.mainBalance += tx.amount; // Refund
+            }
+            await user.save();
+            bot.telegram.sendMessage(tx.userId, data.action === 'approve' ? "✅ Your request is approved" : "❌ Your request is rejected").catch(()=>{});
+        }
+        socket.emit('admin_action_msg', `✅ Transaction ${data.action}d!`);
+        socket.emit('admin_get_all_txs', data.adminId);
+        socket.emit('admin_get_dashboard', data.adminId);
+    });
+
+    // 🟢 ADMIN USER MANAGEMENT
+    socket.on('admin_search_player', async (data) => {
+        const admin = await checkAdmin(data.adminId);
+        if (!admin) return;
         socket.emit('admin_search_results', await User.find({
             $or: [ { telegramId: { $regex: data.query, $options: 'i' } }, { firstName: { $regex: data.query, $options: 'i' } }, { phone: { $regex: data.query, $options: 'i' } } ]
         }).limit(10));
+    });
+
+    socket.on('admin_toggle_ban', async (data) => {
+        const admin = await checkAdmin(data.adminId);
+        if (!admin || admin.role !== 'super_admin') return;
+        const user = await User.findOne({ telegramId: data.targetId });
+        if(user) {
+            user.isBanned = !user.isBanned;
+            await user.save();
+            socket.emit('admin_action_msg', user.isBanned ? '🚫 User Banned!' : '✅ User Unbanned!');
+            socket.emit('admin_search_player', { adminId: data.adminId, query: user.telegramId }); // Refresh list
+        }
     });
 
     socket.on('admin_give_bonus', async (data) => {
@@ -376,15 +416,27 @@ io.on('connection', (socket) => {
             else user.mainBalance += parseInt(data.amount);
             await user.save();
             socket.emit('admin_action_msg', '✅ Balance updated!');
+            socket.emit('admin_search_player', { adminId: data.adminId, query: user.telegramId });
         } else socket.emit('admin_action_msg', '❌ User not found!');
     });
 
+    // 🟢 ADMIN SETTINGS
     socket.on('admin_save_settings', async (data) => {
         const admin = await checkAdmin(data.adminId);
         if (!admin || admin.role !== 'super_admin') return;
         await Setting.findOneAndUpdate({ key: 'deposit_account' }, { value: data.account }, { upsert: true });
         await Setting.findOneAndUpdate({ key: 'deposit_name' }, { value: data.name }, { upsert: true });
+        await Setting.findOneAndUpdate({ key: 'min_deposit' }, { value: data.minDeposit }, { upsert: true });
+        await Setting.findOneAndUpdate({ key: 'max_withdraw' }, { value: data.maxWithdraw }, { upsert: true });
+        await Setting.findOneAndUpdate({ key: 'channel_link' }, { value: data.channelLink }, { upsert: true });
         socket.emit('admin_action_msg', '✅ Settings saved!');
+    });
+
+    // 🟢 ADMIN TASK MANAGEMENT (HAARAA)
+    socket.on('admin_get_tasks', async (adminId) => {
+        const admin = await checkAdmin(adminId);
+        if (!admin) return;
+        socket.emit('admin_tasks_data', await Task.find());
     });
 
     socket.on('admin_create_task', async (data) => {
@@ -392,7 +444,15 @@ io.on('connection', (socket) => {
         if (!admin || admin.role !== 'super_admin') return;
         await new Task({ title: data.title, reward: parseInt(data.reward) }).save();
         socket.emit('admin_action_msg', '✅ Task created!');
-        socket.emit('admin_get_dashboard', data.adminId);
+        socket.emit('admin_get_tasks', data.adminId);
+    });
+
+    socket.on('admin_delete_task', async (data) => {
+        const admin = await checkAdmin(data.adminId);
+        if (!admin || admin.role !== 'super_admin') return;
+        await Task.findByIdAndDelete(data.id);
+        socket.emit('admin_action_msg', '❌ Task deleted!');
+        socket.emit('admin_get_tasks', data.adminId);
     });
 
     socket.on('admin_broadcast', async (data) => {
@@ -438,11 +498,7 @@ io.on('connection', (socket) => {
         const admin = await checkAdmin(data.adminId);
         if (!admin || admin.role !== 'super_admin') return;
         await new MenuItem({ 
-            title: data.title, 
-            subtitle: data.subtitle,
-            icon: data.icon, 
-            section: data.section,
-            action: data.action 
+            title: data.title, subtitle: data.subtitle, icon: data.icon, section: data.section, action: data.action 
         }).save();
         socket.emit('admin_action_msg', '✅ Menu added successfully!');
         socket.emit('admin_get_menus', data.adminId);
@@ -460,10 +516,7 @@ io.on('connection', (socket) => {
         const admin = await checkAdmin(data.adminId);
         if (!admin || admin.role !== 'super_admin') return;
         const menu = await MenuItem.findById(data.id);
-        if(menu) {
-            menu.isActive = !menu.isActive;
-            await menu.save();
-        }
+        if(menu) { menu.isActive = !menu.isActive; await menu.save(); }
         socket.emit('admin_get_menus', data.adminId);
     });
 
