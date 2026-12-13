@@ -8,15 +8,14 @@
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     
-    <!-- Fonts: Inter for text, Orbitron for numbers/headers -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
     
     <style>
         :root {
-            --bg-dark: #0B1120; /* Deep Navy/Slate */
-            --panel-bg: rgba(255, 255, 255, 0.03); /* Glass Effect */
+            --bg-dark: #0B1120; 
+            --panel-bg: rgba(255, 255, 255, 0.03); 
             --glass-border: rgba(255, 255, 255, 0.08);
             --text-main: #F8FAFC; 
             --text-muted: #94A3B8;
@@ -51,15 +50,10 @@
         .welcome-msg { font-size: 12px; color: var(--text-muted); margin-top: 5px; font-weight: 500;}
         .welcome-msg span { color: #fff; font-weight: 600; }
 
-        /* BALANCE CARD (Glass) */
+        /* BALANCE CARD */
         .balance-card-hub { 
-            background: var(--panel-bg);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid var(--glass-border); 
-            border-radius: 12px; 
-            padding: 10px 12px; 
-            width: 150px;
+            background: var(--panel-bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border); border-radius: 12px; padding: 10px 12px; width: 150px;
             box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
         }
         .bal-header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;}
@@ -78,20 +72,14 @@
         
         .games-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 25px;}
         .game-tile { 
-            background: var(--panel-bg); 
-            backdrop-filter: blur(10px);
-            border: 1px solid var(--glass-border);
-            border-radius: 16px; 
-            padding: 15px 5px; 
-            display: flex; flex-direction: column; align-items: center; justify-content: center;
-            cursor: pointer; aspect-ratio: 1; gap: 8px; transition: all 0.2s ease;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            background: var(--panel-bg); backdrop-filter: blur(10px); border: 1px solid var(--glass-border);
+            border-radius: 16px; padding: 15px 5px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            cursor: pointer; aspect-ratio: 1; gap: 8px; transition: all 0.2s ease; box-shadow: 0 4px 15px rgba(0,0,0,0.2);
         }
         .game-tile:active { transform: scale(0.95); background: rgba(255,255,255,0.08);}
         .game-tile .icon { font-size: 32px; display: flex; align-items: center; justify-content: center; filter: drop-shadow(0 0 8px rgba(255,255,255,0.1));}
         .game-tile h4 { margin: 0; font-size: 8px; color: #E2E8F0; font-family: 'Orbitron', sans-serif; text-align: center; letter-spacing: 0.5px;}
         
-        /* Subtle Themed Borders */
         .tile-bingo { border-bottom: 2px solid var(--color-purple); }
         .tile-aviator { border-bottom: 2px solid #3B82F6; }
         .tile-green { border-bottom: 2px solid var(--color-emerald); }
@@ -100,15 +88,16 @@
         .tile-purple { border-bottom: 2px solid #A855F7; }
 
         /* ACCOUNT STATUS */
-        .account-status-new { 
-            background: var(--panel-bg); backdrop-filter: blur(10px); border: 1px solid var(--glass-border); 
-            border-radius: 16px; padding: 15px; margin-bottom: 20px;
-        }
+        .account-status-new { background: var(--panel-bg); backdrop-filter: blur(10px); border: 1px solid var(--glass-border); border-radius: 16px; padding: 15px; margin-bottom: 20px;}
         .acc-row { display: flex; justify-content: space-between; align-items: center; }
         .acc-row span { font-size: 12px; color: var(--text-muted); font-weight: 600; letter-spacing: 0.5px;}
         .acc-row .status-pill { background: rgba(16, 185, 129, 0.15); color: var(--color-emerald); padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: bold; border: 1px solid rgba(16, 185, 129, 0.3);}
         .acc-row .rank-text { font-family: 'Orbitron', sans-serif; font-size: 14px; color: var(--color-gold); font-weight: bold;}
         .acc-divider { height: 1px; background: var(--glass-border); margin: 15px 0;}
+        
+        .rank-progress-container { margin-top: 10px; }
+        .rank-bar-bg { height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; overflow: hidden; }
+        .rank-bar-fill { height: 100%; background: linear-gradient(90deg, #B45309, var(--color-gold)); width: 45%; border-radius: 3px; }
 
         /* BOTTOM NAV */
         .bottom-nav { position: fixed; bottom: 0; left: 0; width: 100%; display: flex; justify-content: space-around; background: rgba(11, 17, 32, 0.95); backdrop-filter: blur(10px); border-top: 1px solid var(--glass-border); padding: 12px 0 15px 0; z-index: 1000; font-size: 11px; color: var(--text-muted); }
@@ -133,7 +122,7 @@
         .w-split-box.main p { color: var(--color-gold); }
         .w-split-box.bonus p { color: #38BDF8; }
 
-        /* Action Buttons (Xiqqaatanii cinaa cinaa) */
+        /* Action Buttons */
         .action-buttons { display: flex; gap: 10px; margin-bottom: 20px; }
         .action-buttons button { flex: 1; padding: 12px; border-radius: 10px; border: none; font-weight: 700; font-size: 13px; cursor: pointer; font-family: 'Inter', sans-serif; box-shadow: 0 4px 10px rgba(0,0,0,0.2); transition: 0.2s;}
         .action-buttons button:active { transform: scale(0.97); }
@@ -146,11 +135,6 @@
         .menu-item:last-child { border-bottom: none; }
         .menu-title { color: var(--color-gold); font-family: 'Orbitron', sans-serif; margin-bottom: 8px; font-size: 12px; letter-spacing: 1px;}
 
-        /* Progress Bar (Rank) */
-        .rank-progress-container { margin-top: 10px; }
-        .rank-bar-bg { height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; overflow: hidden; }
-        .rank-bar-fill { height: 100%; background: linear-gradient(90deg, #B45309, var(--color-gold)); width: 45%; border-radius: 3px; }
-
         /* MODAL (Bottom Sheet) */
         .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); z-index: 2000; display: none; align-items: flex-end; opacity: 0; transition: opacity 0.3s ease; }
         .modal-overlay.active { display: flex; opacity: 1; }
@@ -158,8 +142,7 @@
         .modal-content { 
             background: #0F172A; width: 100%; border-radius: 24px 24px 0 0; padding: 20px; 
             transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-            border-top: 1px solid var(--glass-border); max-height: 90vh; overflow-y: auto;
-            box-shadow: 0 -10px 40px rgba(0,0,0,0.5);
+            border-top: 1px solid var(--glass-border); max-height: 90vh; overflow-y: auto; box-shadow: 0 -10px 40px rgba(0,0,0,0.5);
         }
         .modal-overlay.active .modal-content { transform: translateY(0); }
         
@@ -174,7 +157,6 @@
         .method-btn { flex: 1; background: var(--panel-bg); border: 1px solid var(--glass-border); padding: 10px; border-radius: 10px; text-align: center; font-weight: 600; font-size: 12px; cursor: pointer; color: var(--text-muted); transition: 0.2s;}
         .method-btn.active { border-color: var(--color-emerald); background: rgba(16, 185, 129, 0.1); color: #fff; }
         
-        /* Input Fields with Icons */
         .input-group { margin-bottom: 15px; position: relative;}
         .input-group label { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); margin-bottom: 6px; font-weight: 600;}
         .input-wrapper { position: relative; display: flex; align-items: center; }
@@ -182,12 +164,10 @@
         .input-group input, .input-group textarea { width: 100%; padding: 14px 14px 14px 40px; background: rgba(0,0,0,0.2); border: 1px solid var(--glass-border); border-radius: 10px; color: white; outline: none; font-size: 14px; transition: 0.2s;}
         .input-group input:focus, .input-group textarea:focus { border-color: var(--color-emerald); }
         
-        /* Quick Amounts */
         .quick-amounts { display: flex; gap: 8px; margin-bottom: 15px; flex-wrap: wrap;}
         .quick-btn { flex: 1; padding: 10px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--glass-border); color: #fff; border-radius: 8px; font-weight: 600; font-size: 12px; cursor: pointer; transition: 0.2s;}
         .quick-btn:active { background: var(--color-emerald); border-color: var(--color-emerald); }
 
-        /* Bank Card Style Send To */
         .bank-card { background: linear-gradient(135deg, #1E293B, #0F172A); border: 1px solid var(--glass-border); padding: 15px; border-radius: 12px; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; box-shadow: inset 0 0 20px rgba(0,0,0,0.5);}
         .bank-info span { display: block; font-size: 10px; color: var(--text-muted); margin-bottom: 4px;}
         .bank-info b { font-size: 14px; font-weight: 600; color: #fff; font-family: 'Inter', sans-serif;}
@@ -198,7 +178,7 @@
         .submit-btn.deposit { background: var(--color-emerald); box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);}
         .submit-btn.withdraw { background: #991B1B; box-shadow: 0 4px 15px rgba(153, 27, 27, 0.3);}
 
-        /* GAME SCREEN (Same as before, minor tweaks) */
+        /* GAME SCREEN */
         .selection-header { text-align: center; margin-bottom: 15px; }
         .selection-header img { width: 70px; border-radius: 12px; margin-bottom: 5px; border: 1px solid var(--glass-border);}
         .top-info-row { display: flex; gap: 10px; margin-bottom: 15px;}
@@ -261,12 +241,33 @@
         .win-card-cell.highlight { background: var(--color-emerald); color: #fff; box-shadow: 0 0 10px rgba(16, 185, 129, 0.5); }
         .win-card-cell.free { background: var(--color-gold); color: #000; }
 
+        /* TOAST NOTIFICATIONS */
+        #toast-container { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 9999; display: flex; flex-direction: column; gap: 10px; pointer-events: none; width: 90%; max-width: 350px;}
+        .toast { background: rgba(16, 185, 129, 0.95); color: white; padding: 12px 20px; border-radius: 10px; font-size: 13px; font-weight: 600; box-shadow: 0 4px 15px rgba(0,0,0,0.3); animation: slideDown 0.3s ease, fadeOut 0.3s ease 2.7s forwards; backdrop-filter: blur(5px); text-align: center;}
+        .toast.error { background: rgba(239, 68, 68, 0.95); }
+        .toast.info { background: rgba(59, 130, 246, 0.95); }
+        @keyframes slideDown { from { transform: translateY(-20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+
         .hidden { display: none !important; }
         @keyframes pulseRed { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .history-item { display: flex; justify-content: space-between; padding: 12px; border-bottom: 1px solid var(--glass-border); font-size: 12px;}
+        .history-item:last-child { border-bottom: none; }
+        .history-item .h-left { display: flex; flex-direction: column; gap: 4px;}
+        .history-item .h-type { font-weight: bold; text-transform: capitalize; color: #fff;}
+        .history-item .h-date { font-size: 10px; color: var(--text-muted);}
+        .history-item .h-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px;}
+        .history-item .h-amt { font-family: 'Orbitron', sans-serif; font-weight: bold;}
+        .history-item .h-status { font-size: 10px; padding: 2px 6px; border-radius: 4px;}
+        
+        .st-approved { color: var(--color-emerald); } .st-pending { color: var(--color-gold); } .st-rejected { color: var(--color-red); }
     </style>
 </head>
 <body>
+    <div id="toast-container"></div>
+
     <audio id="tts-audio" style="display:none;"></audio>
     <audio id="sfx-click" src="https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3" preload="auto"></audio>
     <audio id="sfx-win" src="https://assets.mixkit.co/active_storage/sfx/2013/2013-preview.mp3" preload="auto"></audio>
@@ -306,14 +307,14 @@
                 <img src="/logo.png" alt="Riva Bingo" style="width: 35px; height: 35px; border-radius: 8px; object-fit: contain;">
                 <h4>RIVA BINGO</h4>
             </div>
-            <div class="game-tile tile-aviator" onclick="alert('Coming Soon! ✈️')">
+            <div class="game-tile tile-aviator" onclick="showToast('Coming Soon! ✈️', 'info')">
                 <div class="icon">✈️</div>
                 <h4>RIVA AVIATOR</h4>
             </div>
-            <div class="game-tile tile-green" onclick="alert('Coming Soon!')"><div class="icon">🎮</div></div>
-            <div class="game-tile tile-orange" onclick="alert('Coming Soon!')"><div class="icon">🎮</div></div>
-            <div class="game-tile tile-blue" onclick="alert('Coming Soon!')"><div class="icon">🎮</div></div>
-            <div class="game-tile tile-purple" onclick="alert('Coming Soon!')"><div class="icon">🎮</div></div>
+            <div class="game-tile tile-green" onclick="showToast('Coming Soon!', 'info')"><div class="icon">🎮</div></div>
+            <div class="game-tile tile-orange" onclick="showToast('Coming Soon!', 'info')"><div class="icon">🎮</div></div>
+            <div class="game-tile tile-blue" onclick="showToast('Coming Soon!', 'info')"><div class="icon">🎮</div></div>
+            <div class="game-tile tile-purple" onclick="showToast('Coming Soon!', 'info')"><div class="icon">🎮</div></div>
         </div>
 
         <div class="account-status-new">
@@ -326,7 +327,6 @@
                 <span>YOUR RANK</span>
                 <div class="rank-text">BRONZE ⭐</div>
             </div>
-            <!-- Rank Progress Bar -->
             <div class="rank-progress-container">
                 <div class="rank-bar-bg"><div class="rank-bar-fill"></div></div>
                 <div style="font-size: 10px; color: var(--text-muted); margin-top: 5px; text-align: right;">550 ETB to Silver</div>
@@ -339,7 +339,6 @@
         <div class="profile-header" style="margin-top: 20px;">
             <div class="profile-avatar"><img src="/logo.png" alt="Riva Bingo"></div>
             <div class="profile-name" id="prof-name">Player</div>
-            <!-- Fixed Phone Number Display -->
             <div class="profile-phone">📱 <span id="prof-phone">Loading...</span></div>
         </div>
 
@@ -358,25 +357,20 @@
             </div>
         </div>
 
-        <!-- Buttoonni xiqqaatan -->
         <div class="action-buttons">
-            <button class="btn-deposit" onclick="openModal('deposit')">↓ DEPOSIT</button>
-            <button class="btn-withdraw" onclick="openModal('withdraw')">↑ WITHDRAW</button>
+            <button class="btn-deposit" onclick="triggerHaptic('medium'); openModal('deposit')">↓ DEPOSIT</button>
+            <button class="btn-withdraw" onclick="triggerHaptic('medium'); openModal('withdraw')">↑ WITHDRAW</button>
         </div>
 
         <div class="menu-title">BONUS CENTER</div>
-        <div class="menu-list">
-            <div class="menu-item" onclick="claimDaily()"><span>🎁 Daily Login Bonus</span> <span style="color:var(--color-gold); font-weight:bold;">+50 ETB</span></div>
-            <div class="menu-item"><span>🏆 Achievement Rewards</span> <span>></span></div>
-            <div class="menu-item"><span>📅 Weekly Challenges</span> <span>></span></div>
+        <div class="menu-list" id="bonus-menu-container">
+            <!-- Dynamic Menus will be injected here -->
+            <div class="menu-item" style="justify-content: center; color: var(--text-muted);">Loading...</div>
         </div>
 
         <div class="menu-title">MY ACTIVITY</div>
-        <div class="menu-list">
-            <div class="menu-item"><span>📜 Transaction History</span> <span>></span></div>
-            <div class="menu-item"><span>👥 Leaderboard</span> <span>></span></div>
-            <div class="menu-item"><span>⚙️ Settings</span> <span>></span></div>
-            <div class="menu-item"><span>💬 Help & Support</span> <span>></span></div>
+        <div class="menu-list" id="activity-menu-container">
+            <!-- Dynamic Menus will be injected here -->
         </div>
     </div>
 
@@ -433,12 +427,12 @@
 
     <!-- BOTTOM NAV -->
     <div class="bottom-nav" id="bottom-nav">
-        <div class="active" onclick="switchTab('home')" id="nav-home"><div class="icon">🏠</div>Home</div>
-        <div onclick="switchTab('profile')" id="nav-bonuses"><div class="icon">👑</div>Bonuses</div>
-        <div onclick="switchTab('profile')" id="nav-profile"><div class="icon">👤</div>Profile</div>
+        <div class="active" onclick="switchTab('home'); triggerHaptic('light');" id="nav-home"><div class="icon">🏠</div>Home</div>
+        <div onclick="switchTab('profile'); triggerHaptic('light');" id="nav-bonuses"><div class="icon">👑</div>Bonuses</div>
+        <div onclick="switchTab('profile'); triggerHaptic('light');" id="nav-profile"><div class="icon">👤</div>Profile</div>
     </div>
 
-    <!-- DEPOSIT/WITHDRAW MODAL (Bottom Sheet) -->
+    <!-- DEPOSIT/WITHDRAW MODAL -->
     <div class="modal-overlay" id="transaction-modal" onclick="closeModal(event)">
         <div class="modal-content" onclick="event.stopPropagation()">
             <div class="modal-header">
@@ -446,14 +440,11 @@
                 <button class="close-modal" onclick="closeModal()">✖</button>
             </div>
 
-            <!-- Deposit Form -->
             <div id="form-deposit" class="form-container">
                 <div class="method-options">
                     <div class="method-btn active" onclick="selectMethod('deposit', 'Telebirr', this)">Telebirr</div>
                     <div class="method-btn" onclick="selectMethod('deposit', 'CBE Birr', this)">CBE</div>
                 </div>
-                
-                <!-- Bank Card Look -->
                 <div class="bank-card">
                     <div class="bank-info">
                         <span>Send to Account</span>
@@ -461,7 +452,6 @@
                     </div>
                     <button class="copy-btn" onclick="copyAccount()">Copy</button>
                 </div>
-                
                 <div class="input-group">
                     <label>Amount (ETB) <span>Min: 30 | Max: 10,000</span></label>
                     <div class="input-wrapper">
@@ -476,7 +466,6 @@
                     <button class="quick-btn" onclick="setAmount('deposit-amount', 500)">500</button>
                     <button class="quick-btn" onclick="setAmount('deposit-amount', 1000)">1000</button>
                 </div>
-                
                 <div class="input-group">
                     <label>TXN ID / SMS</label>
                     <div class="input-wrapper">
@@ -487,13 +476,11 @@
                 <button class="submit-btn deposit" onclick="submitDeposit()">Verify & Deposit</button>
             </div>
 
-            <!-- Withdraw Form -->
             <div id="form-withdraw" class="form-container">
                 <div class="method-options">
                     <div class="method-btn active" onclick="selectMethod('withdraw', 'Telebirr', this)">Telebirr</div>
                     <div class="method-btn" onclick="selectMethod('withdraw', 'CBE Birr', this)">CBE Birr</div>
                 </div>
-                
                 <div class="input-group">
                     <label>Account Name</label>
                     <div class="input-wrapper">
@@ -501,7 +488,6 @@
                         <input type="text" id="withdraw-name" placeholder="Abebe Kebede">
                     </div>
                 </div>
-                
                 <div class="input-group">
                     <label>Account Number</label>
                     <div class="input-wrapper">
@@ -509,7 +495,6 @@
                         <input type="text" id="withdraw-account" placeholder="0912...">
                     </div>
                 </div>
-
                 <div class="input-group">
                     <label>Amount (ETB) <span>Min: 30 | Max: 10,000</span></label>
                     <div class="input-wrapper">
@@ -517,7 +502,6 @@
                         <input type="number" id="withdraw-amount" placeholder="Enter amount">
                     </div>
                 </div>
-                
                 <div class="quick-amounts">
                     <button class="quick-btn" onclick="setAmount('withdraw-amount', 50)">50</button>
                     <button class="quick-btn" onclick="setAmount('withdraw-amount', 100)">100</button>
@@ -529,7 +513,19 @@
         </div>
     </div>
 
-    <!-- WINNER OVERLAY -->
+    <!-- HISTORY MODAL -->
+    <div class="modal-overlay" id="history-modal" onclick="closeHistory(event)">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h3 style="color: var(--color-cyan);">Transaction History</h3>
+                <button class="close-modal" onclick="closeHistory()">✖</button>
+            </div>
+            <div id="history-list" style="max-height: 60vh; overflow-y: auto;">
+                <div style="text-align:center; color:var(--text-muted); padding:20px;">Loading...</div>
+            </div>
+        </div>
+    </div>
+
     <div id="winner-overlay" class="hidden">
         <h1 class="winner-title">BINGO! 🏆</h1>
         <div style="color:var(--text-muted); margin:10px 0; font-size:14px; font-weight:600;">Winning number <b id="win-num" style="color:var(--color-emerald); font-family:'Orbitron';"></b></div>
@@ -569,7 +565,25 @@
 
         socket.emit('get_user_data', userId);
         socket.emit('get_deposit_info');
+        socket.emit('get_menu_items'); // Dynamic Menu fudhachuu
 
+        // --- UTILITIES ---
+        function triggerHaptic(type = 'light') {
+            if (window.Telegram?.WebApp?.HapticFeedback) {
+                window.Telegram.WebApp.HapticFeedback.impactOccurred(type);
+            }
+        }
+
+        function showToast(msg, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerText = msg;
+            container.appendChild(toast);
+            setTimeout(() => { toast.remove(); }, 3000);
+        }
+
+        // --- UI LOGIC ---
         function unlockAudio() {
             if (isAudioUnlocked) return;
             const ttsAudio = document.getElementById('tts-audio');
@@ -622,16 +636,19 @@
 
         function startBingo() {
             unlockAudio();
+            triggerHaptic('medium');
             switchTab('game');
         }
 
         function toggleVoice() {
+            triggerHaptic('light');
             isVoiceOn = !isVoiceOn;
             const btn = document.getElementById('voice-toggle');
             if (isVoiceOn) { btn.innerText = '🔊'; btn.classList.remove('muted'); } 
             else { btn.innerText = '🔇'; btn.classList.add('muted'); }
         }
 
+        // --- SOCKET LISTENERS ---
         socket.on('user_data_update', (data) => {
             myMainBal = data.main; myPlayBal = data.play;
             document.getElementById('prof-main-bal').innerText = `${myMainBal} ETB`;
@@ -652,10 +669,36 @@
             updateHomeBalance();
         });
 
-        function claimDaily() { socket.emit('claim_daily_bonus', userId); }
-        socket.on('success_msg', (msg) => alert(msg));
-        socket.on('error_msg', (msg) => alert(msg));
+        // Dynamic Menus
+        socket.on('menu_items_data', (items) => {
+            const bonusContainer = document.getElementById('bonus-menu-container');
+            const activityContainer = document.getElementById('activity-menu-container');
+            
+            bonusContainer.innerHTML = '';
+            activityContainer.innerHTML = '';
 
+            items.forEach(item => {
+                const html = `<div class="menu-item" onclick="handleMenuClick('${item.action}')">
+                    <span>${item.icon} ${item.title}</span> <span>></span>
+                </div>`;
+
+                if(item.section === 'bonus') bonusContainer.innerHTML += html;
+                if(item.section === 'activity') activityContainer.innerHTML += html;
+            });
+        });
+
+        function handleMenuClick(action) {
+            triggerHaptic('light');
+            if (action === 'daily_bonus') claimDaily();
+            else if (action === 'history') showHistory();
+            else showToast('Feature coming soon!', 'info');
+        }
+
+        function claimDaily() { socket.emit('claim_daily_bonus', userId); }
+        socket.on('success_msg', (msg) => showToast(msg, 'success'));
+        socket.on('error_msg', (msg) => showToast(msg, 'error'));
+
+        // --- MODAL LOGIC ---
         function openModal(type) {
             const modal = document.getElementById('transaction-modal');
             const depForm = document.getElementById('form-deposit');
@@ -683,6 +726,7 @@
         }
 
         function setAmount(inputId, amount) {
+            triggerHaptic('light');
             document.getElementById(inputId).value = amount;
         }
 
@@ -690,6 +734,7 @@
         let currentWithdrawMethod = 'Telebirr';
 
         function selectMethod(type, method, element) {
+            triggerHaptic('light');
             if(type === 'deposit') currentDepositMethod = method;
             if(type === 'withdraw') currentWithdrawMethod = method;
             let parent = element.parentElement;
@@ -700,36 +745,75 @@
         socket.on('deposit_info', (info) => { document.getElementById('dep-acc-num').innerText = `${info.account} (${info.name})`; });
 
         function copyAccount() {
+            triggerHaptic('medium');
             const acc = document.getElementById('dep-acc-num').innerText.split(' ')[0];
-            navigator.clipboard.writeText(acc).then(() => alert("Copied!"));
+            navigator.clipboard.writeText(acc).then(() => showToast("Account Copied!", 'info'));
         }
 
         function submitDeposit() {
             const txn = document.getElementById('deposit-txn').value;
             const amount = parseInt(document.getElementById('deposit-amount').value);
-            if(!amount || amount < 30) return alert("Min 30 ETB");
-            if(amount > 10000) return alert("Max 10,000 ETB");
-            if(!txn) return alert("Enter TXN ID");
+            if(!amount || amount < 30) return showToast("Min 30 ETB", 'error');
+            if(amount > 10000) return showToast("Max 10,000 ETB", 'error');
+            if(!txn) return showToast("Enter TXN ID", 'error');
             socket.emit('submit_transaction', { type: 'deposit', amount, method: currentDepositMethod, details: txn, userId, userName });
             document.getElementById('deposit-txn').value = ''; document.getElementById('deposit-amount').value = '';
             closeModal();
-            alert("Submitted! Wait for admin.");
+            showToast("Submitted! Wait for admin.", 'success');
         }
 
         function submitWithdraw() {
             const name = document.getElementById('withdraw-name').value;
             const acc = document.getElementById('withdraw-account').value;
             const amount = parseInt(document.getElementById('withdraw-amount').value);
-            if(!name || !acc || !amount) return alert("Fill all fields");
-            if(amount < 30) return alert("Min 30 ETB");
-            if(amount > 10000) return alert("Max 10,000 ETB");
-            if(amount > myMainBal) return alert("Insufficient Main Balance!");
+            if(!name || !acc || !amount) return showToast("Fill all fields", 'error');
+            if(amount < 30) return showToast("Min 30 ETB", 'error');
+            if(amount > 10000) return showToast("Max 10,000 ETB", 'error');
+            if(amount > myMainBal) return showToast("Insufficient Main Balance!", 'error');
             socket.emit('submit_transaction', { type: 'withdraw', amount, method: currentWithdrawMethod, details: `Name: ${name}, Acc: ${acc}`, userId, userName });
             document.getElementById('withdraw-amount').value = '';
             closeModal();
-            alert("Withdraw submitted!");
+            showToast("Withdraw submitted!", 'success');
         }
 
+        // --- HISTORY LOGIC ---
+        function showHistory() {
+            document.getElementById('history-modal').classList.add('active');
+            socket.emit('get_history', userId);
+        }
+        function closeHistory(event) {
+            if(event && event.target !== event.currentTarget) return;
+            document.getElementById('history-modal').classList.remove('active');
+        }
+        socket.on('history_data', (txs) => {
+            const list = document.getElementById('history-list');
+            list.innerHTML = '';
+            if(txs.length === 0) {
+                list.innerHTML = '<div style="text-align:center; color:var(--text-muted); padding:20px;">No history found.</div>';
+                return;
+            }
+            txs.forEach(t => {
+                let stClass = t.status === 'approved' ? 'st-approved' : (t.status === 'rejected' ? 'st-rejected' : 'st-pending');
+                let sign = t.type === 'deposit' ? '+' : '-';
+                let amtColor = t.type === 'deposit' ? 'var(--color-emerald)' : 'var(--color-red)';
+                if(t.status === 'rejected') amtColor = 'var(--text-muted)';
+                
+                list.innerHTML += `
+                    <div class="history-item">
+                        <div class="h-left">
+                            <span class="h-type">${t.type}</span>
+                            <span class="h-date">${new Date(t.date).toLocaleString()}</span>
+                        </div>
+                        <div class="h-right">
+                            <span class="h-amt" style="color:${amtColor}">${sign}${t.amount} ETB</span>
+                            <span class="h-status ${stClass}">${t.status}</span>
+                        </div>
+                    </div>
+                `;
+            });
+        });
+
+        // --- GAME LOGIC ---
         const cardGrid = document.getElementById('card-grid');
         for(let i=1; i<=500; i++) {
             let btn = document.createElement('div'); 
@@ -738,7 +822,8 @@
             btn.id = `card-btn-${i}`;
             if(selectedCardIds.includes(i)) btn.classList.add('selected');
             btn.onclick = () => {
-                if ((myMainBal + myPlayBal) < 10 && !selectedCardIds.includes(i)) return alert("Low balance!");
+                triggerHaptic('light');
+                if ((myMainBal + myPlayBal) < 10 && !selectedCardIds.includes(i)) return showToast("Low balance!", 'error');
                 const sfx = document.getElementById('sfx-click');
                 if(isAudioUnlocked) { sfx.currentTime = 0; sfx.play().catch(e=>{}); }
                 if(selectedCardIds.includes(i)) {
@@ -785,6 +870,7 @@
             document.getElementById('room-status').style.color = (status === 'playing') ? 'var(--color-emerald)' : 'var(--color-gold)';
             
             if(status === 'playing') {
+                triggerHaptic('medium');
                 document.getElementById('view-selection').classList.add('hidden');
                 document.getElementById('view-room').classList.remove('hidden');
             } else {
@@ -845,7 +931,11 @@
             localStorage.removeItem('riva_cardIds');
         });
         
-        socket.on('almost_bingo', (data) => { const badge = document.getElementById(`badge-${data.index}`); if(badge) { badge.classList.remove('hidden'); badge.innerText = data.missing; } });
+        socket.on('almost_bingo', (data) => { 
+            triggerHaptic('heavy');
+            const badge = document.getElementById(`badge-${data.index}`); 
+            if(badge) { badge.classList.remove('hidden'); badge.innerText = data.missing; } 
+        });
 
         socket.on('new_number', (num) => {
             calledNumbersList.push(num);
@@ -864,6 +954,7 @@
         });
 
         socket.on('winner_announced', (data) => {
+            triggerHaptic('success');
             const sfxWin = document.getElementById('sfx-win');
             if(isAudioUnlocked) { sfxWin.currentTime = 0; sfxWin.play().catch(e=>{}); }
             confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
