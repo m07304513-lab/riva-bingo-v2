@@ -36,8 +36,10 @@
         .form-group { margin-bottom: 10px; }
         .form-group label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 5px;}
         .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px; background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 6px; color: white; font-family: inherit; outline: none;}
-        .btn { padding: 10px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; width: 100%; font-size: 13px; margin-bottom: 10px;}
+        .btn { padding: 10px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; width: 100%; font-size: 13px; margin-bottom: 10px; transition: 0.2s;}
+        .btn:active { transform: scale(0.98); }
         .btn-primary { background: var(--cyan); color: #000; } .btn-danger { background: var(--red); color: #fff; } .btn-gold { background: var(--gold); color: #000; }
+        .btn-small { padding: 5px 8px; font-size: 10px; width: auto; margin: 0;}
         
         .section-title { color: var(--gold); margin: 15px 0 10px 0; font-size: 14px; font-family: 'Orbitron'; border-bottom: 1px solid rgba(255,202,40,0.3); padding-bottom: 5px;}
         .status-approved { color: var(--green); font-weight: bold; } .status-rejected { color: var(--red); font-weight: bold; } .status-pending { color: var(--gold); font-weight: bold; }
@@ -50,6 +52,7 @@
         <div class="tab active" onclick="switchPage('dashboard', this)">📊 Dash</div>
         <div class="tab" onclick="switchPage('txs', this)">💸 Txs</div>
         <div class="tab" onclick="switchPage('players', this)">👥 Players</div>
+        <div class="tab" onclick="switchPage('menu', this)">📋 Menus</div> <!-- HAARAA -->
         <div class="tab" onclick="switchPage('tasks', this)">🎁 Tasks</div>
         <div class="tab" onclick="switchPage('settings', this)">⚙️ Settings</div>
     </div>
@@ -103,6 +106,30 @@
             <button class="btn btn-gold" onclick="giveBonus()">💰 Apply</button>
         </div>
 
+        <!-- NEW: MENU MANAGER -->
+        <div id="page-menu" class="page">
+            <h3 class="section-title">Add New Menu Item</h3>
+            <div class="form-group"><label>Title (e.g. Daily Login Bonus)</label><input type="text" id="menu-title"></div>
+            <div class="form-group"><label>Subtitle (Optional)</label><input type="text" id="menu-subtitle" placeholder="e.g. Claim your +50 ETB"></div>
+            <div class="form-group"><label>Icon (Emoji)</label><input type="text" id="menu-icon" placeholder="🎁" style="width: 60px; text-align: center;"></div>
+            <div class="form-group">
+                <label>Section (Where to show)</label>
+                <select id="menu-section">
+                    <option value="bonus">Bonus Center</option>
+                    <option value="activity">My Activity</option>
+                </select>
+            </div>
+            <div class="form-group"><label>Action (System identifier)</label><input type="text" id="menu-action" placeholder="e.g. daily_bonus, link, info"></div>
+            <button class="btn btn-primary" onclick="addMenuItem()">+ Add Menu</button>
+
+            <h3 class="section-title">Manage Menus</h3>
+            <div class="table-container">
+                <table id="menu-table">
+                    <tr><th>Title</th><th>Section</th><th>Action</th><th>Status</th><th>Delete</th></tr>
+                </table>
+            </div>
+        </div>
+
         <!-- TASKS & BROADCAST -->
         <div id="page-tasks" class="page">
             <h3 class="section-title">Create Reward Task</h3>
@@ -137,7 +164,9 @@
             document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
             document.getElementById(`page-${pageId}`).classList.add('active');
             el.classList.add('active');
+            
             if(pageId === 'txs') socket.emit('admin_get_all_txs', myId);
+            if(pageId === 'menu') socket.emit('admin_get_menus', myId); // HAARAA
         }
 
         socket.on('admin_main_dashboard', (data) => {
@@ -152,7 +181,7 @@
 
             const subTable = document.getElementById('subadmin-table');
             subTable.innerHTML = '<tr><th>Name</th><th>ID</th><th>Action</th></tr>';
-            data.subAdmins.forEach(s => { subTable.innerHTML += `<tr><td>${s.name}</td><td>${s.telegramId}</td><td>${s.isActive ? `<button class="btn btn-danger" style="padding:5px; font-size:10px;" onclick="removeSub('${s.telegramId}')">Remove</button>` : 'Inactive'}</td></tr>`; });
+            data.subAdmins.forEach(s => { subTable.innerHTML += `<tr><td>${s.name}</td><td>${s.telegramId}</td><td>${s.isActive ? `<button class="btn btn-danger btn-small" onclick="removeSub('${s.telegramId}')">Remove</button>` : 'Inactive'}</td></tr>`; });
 
             document.getElementById('set-account').value = data.settings.account;
             document.getElementById('set-name').value = data.settings.name;
@@ -163,6 +192,52 @@
             table.innerHTML = '<tr><th>User</th><th>Type</th><th>Amt</th><th>Status</th></tr>';
             txs.forEach(t => { table.innerHTML += `<tr><td>${t.userName}</td><td>${t.type}</td><td>${t.amount}</td><td class="status-${t.status}">${t.status}</td></tr>`; });
         });
+
+        // MENU MANAGER LOGIC HAARAA
+        socket.on('admin_menus_data', (menus) => {
+            const table = document.getElementById('menu-table');
+            table.innerHTML = '<tr><th>Title</th><th>Section</th><th>Action</th><th>Status</th><th>Delete</th></tr>';
+            
+            menus.forEach(m => {
+                const statusBtn = m.isActive 
+                    ? `<button class="btn btn-small" style="background:var(--green); color:#000;" onclick="toggleMenu('${m._id}')">Active</button>`
+                    : `<button class="btn btn-small" style="background:var(--muted); color:#fff;" onclick="toggleMenu('${m._id}')">Inactive</button>`;
+                
+                table.innerHTML += `<tr>
+                    <td style="font-weight:bold;">${m.icon} ${m.title}</td>
+                    <td>${m.section === 'bonus' ? 'Bonus' : 'Activity'}</td>
+                    <td>${m.action}</td>
+                    <td>${statusBtn}</td>
+                    <td><button class="btn btn-danger btn-small" onclick="deleteMenu('${m._id}')">Del</button></td>
+                </tr>`;
+            });
+        });
+
+        function addMenuItem() {
+            const title = document.getElementById('menu-title').value;
+            const subtitle = document.getElementById('menu-subtitle').value;
+            const icon = document.getElementById('menu-icon').value;
+            const section = document.getElementById('menu-section').value;
+            const action = document.getElementById('menu-action').value;
+            
+            if(!title || !icon || !action) return alert("Please fill Title, Icon, and Action!");
+            socket.emit('admin_add_menu', { adminId: myId, title, subtitle, icon, section, action });
+            
+            // Clear fields
+            document.getElementById('menu-title').value = '';
+            document.getElementById('menu-subtitle').value = '';
+            document.getElementById('menu-icon').value = '';
+            document.getElementById('menu-action').value = '';
+        }
+
+        function deleteMenu(id) {
+            if(confirm("Are you sure you want to delete this menu item?")) socket.emit('admin_delete_menu', { adminId: myId, id });
+        }
+
+        function toggleMenu(id) {
+            socket.emit('admin_toggle_menu', { adminId: myId, id });
+        }
+        // DHUMA
 
         function searchPlayer() {
             const q = document.getElementById('search-query').value;
