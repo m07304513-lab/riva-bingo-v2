@@ -69,6 +69,18 @@ const TaskSchema = new mongoose.Schema({
 });
 const Task = mongoose.model('Task', TaskSchema);
 
+// 🟢 HAARAA: MENU ITEM SCHEMA
+const MenuItemSchema = new mongoose.Schema({
+    title: String,
+    subtitle: String,
+    icon: String,
+    section: { type: String, enum: ['bonus', 'activity'], default: 'bonus' },
+    action: String,
+    isActive: { type: Boolean, default: true },
+    order: { type: Number, default: 0 }
+});
+const MenuItem = mongoose.model('MenuItem', MenuItemSchema);
+
 async function initSuperAdmin() {
     if (INITIAL_SUPER_ADMIN_ID === "YOUR_ID_HERE") return console.log("⚠️ INITIAL_SUPER_ADMIN_ID missing!");
     const existing = await Admin.findOne({ telegramId: INITIAL_SUPER_ADMIN_ID });
@@ -249,6 +261,12 @@ io.on('connection', (socket) => {
         socket.emit('deposit_info', { account: acc?acc.value:"0918195785", name: name?name.value:"Hailemichael" });
     });
     
+    // 🟢 HAARAA: USER GET MENUS
+    socket.on('get_menu_items', async () => {
+        const menus = await MenuItem.find({ isActive: true }).sort({ order: 1 });
+        socket.emit('menu_items_data', menus);
+    });
+
     socket.on('card_selected', async (data) => {
         const { cardId, allSelected, userId, userName } = data;
         socket.userId = userId; socket.userName = userName;
@@ -392,6 +410,47 @@ io.on('connection', (socket) => {
         await Admin.findOneAndUpdate({ telegramId: data.targetId }, { isActive: false });
         socket.emit('admin_action_msg', '✅ Sub-Admin removed!');
         socket.emit('admin_get_dashboard', data.adminId);
+    });
+
+    // 🟢 HAARAA: ADMIN MENU MANAGER EVENTS
+    socket.on('admin_get_menus', async (adminId) => {
+        const admin = await checkAdmin(adminId);
+        if (!admin) return;
+        const menus = await MenuItem.find().sort({ order: 1 });
+        socket.emit('admin_menus_data', menus);
+    });
+
+    socket.on('admin_add_menu', async (data) => {
+        const admin = await checkAdmin(data.adminId);
+        if (!admin || admin.role !== 'super_admin') return;
+        await new MenuItem({ 
+            title: data.title, 
+            subtitle: data.subtitle,
+            icon: data.icon, 
+            section: data.section,
+            action: data.action 
+        }).save();
+        socket.emit('admin_action_msg', '✅ Menu added successfully!');
+        socket.emit('admin_get_menus', data.adminId);
+    });
+
+    socket.on('admin_delete_menu', async (data) => {
+        const admin = await checkAdmin(data.adminId);
+        if (!admin || admin.role !== 'super_admin') return;
+        await MenuItem.findByIdAndDelete(data.id);
+        socket.emit('admin_action_msg', '❌ Menu deleted!');
+        socket.emit('admin_get_menus', data.adminId);
+    });
+
+    socket.on('admin_toggle_menu', async (data) => {
+        const admin = await checkAdmin(data.adminId);
+        if (!admin || admin.role !== 'super_admin') return;
+        const menu = await MenuItem.findById(data.id);
+        if(menu) {
+            menu.isActive = !menu.isActive;
+            await menu.save();
+        }
+        socket.emit('admin_get_menus', data.adminId);
     });
 
     socket.on('disconnect', () => { roomState.players--; updateRoomStats(); checkTimer(); });
