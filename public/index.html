@@ -103,6 +103,7 @@
         .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
         .profile-name { font-size: 18px; font-weight: bold; font-family: 'Orbitron'; }
         .profile-phone { color: var(--color-gold); font-size: 12px; background: rgba(255, 202, 40, 0.1); padding: 4px 10px; border-radius: 8px; display: inline-block; margin-top: 5px; border: 1px solid rgba(255,202,40,0.3);}
+        
         .profile-balance-card { background: var(--panel-bg); border: 1px solid var(--glass-border); border-radius: 12px; padding: 15px; margin-bottom: 15px; }
         .profile-balance-card h3 { margin: 0 0 5px 0; font-size: 10px; color: var(--text-muted); font-family: 'Orbitron';}
         .profile-balance-card .total-bal { font-size: 26px; font-family: 'Orbitron'; font-weight: bold; color: var(--color-gold); margin-bottom: 10px;}
@@ -112,14 +113,52 @@
         .w-split-box p { margin: 4px 0 0 0; font-size: 14px; font-weight: bold; font-family: 'Orbitron';}
         .w-split-box.main p { color: var(--color-gold); }
         .w-split-box.bonus p { color: var(--color-cyan); }
-        .action-buttons { display: flex; gap: 10px; margin-bottom: 15px; }
-        .action-buttons button { flex: 1; padding: 12px; border-radius: 8px; border: none; font-weight: bold; font-size: 13px; cursor: pointer; font-family: 'Orbitron';}
+
+        /* Action Buttons (Xiqqaatanii cinaa cinaa) */
+        .action-buttons { display: flex; gap: 10px; margin-bottom: 20px; }
+        .action-buttons button { flex: 1; padding: 10px; border-radius: 8px; border: none; font-weight: bold; font-size: 12px; cursor: pointer; font-family: 'Orbitron'; box-shadow: 0 4px 10px rgba(0,0,0,0.3);}
         .btn-deposit { background: var(--color-cyan); color: #000; }
         .btn-withdraw { background: var(--color-red); color: #fff; }
+
         .menu-list { background: var(--panel-bg); border: 1px solid var(--glass-border); border-radius: 12px; overflow: hidden; margin-bottom: 15px;}
         .menu-item { padding: 12px 15px; display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 13px; cursor: pointer;}
         .menu-item:last-child { border-bottom: none; }
         .menu-title { color: var(--color-gold); font-family: 'Orbitron'; margin-bottom: 8px; font-size: 13px;}
+
+        /* MODAL (Bottom Sheet) */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 2000; display: none; align-items: flex-end; opacity: 0; transition: opacity 0.3s ease; }
+        .modal-overlay.active { display: flex; opacity: 1; }
+        
+        .modal-content { 
+            background: #12102a; width: 100%; border-radius: 20px 20px 0 0; padding: 20px; 
+            transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border-top: 1px solid var(--color-cyan); max-height: 90vh; overflow-y: auto;
+        }
+        .modal-overlay.active .modal-content { transform: translateY(0); }
+        
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .modal-header h3 { margin: 0; font-family: 'Orbitron'; color: var(--color-cyan); }
+        .close-modal { background: transparent; border: none; color: var(--text-muted); font-size: 20px; cursor: pointer; }
+
+        .form-container { display: none; }
+        .form-container.active { display: block; animation: fadeIn 0.3s ease; }
+
+        .method-options { display: flex; gap: 8px; margin-bottom: 12px;}
+        .method-btn { flex: 1; background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border); padding: 8px; border-radius: 6px; text-align: center; font-weight: bold; font-size: 11px; cursor: pointer;}
+        .method-btn.active { border-color: var(--color-cyan); background: rgba(0, 229, 255, 0.1); }
+        
+        .input-group { margin-bottom: 12px; }
+        .input-group label { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted); margin-bottom: 4px;}
+        .input-group input, .input-group textarea { width: 100%; padding: 12px; background: rgba(0,0,0,0.3); border: 1px solid var(--glass-border); border-radius: 6px; color: white; outline: none; font-size: 14px;}
+        
+        /* Quick Amounts (Buttoonni lakkoofsaa) */
+        .quick-amounts { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;}
+        .quick-btn { flex: 1; padding: 8px; background: rgba(0, 229, 255, 0.1); border: 1px solid rgba(0, 229, 255, 0.3); color: var(--color-cyan); border-radius: 6px; font-weight: bold; font-size: 12px; cursor: pointer; transition: 0.2s;}
+        .quick-btn:active { background: var(--color-cyan); color: #000; }
+
+        .info-box-dep { background: rgba(255, 202, 40, 0.1); border: 1px dashed var(--color-gold); padding: 10px; border-radius: 6px; font-size: 12px; color: var(--color-gold); display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;}
+        .copy-btn { background: var(--color-gold); color: #000; border: none; padding: 5px 10px; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 11px;}
+        .submit-btn { background: linear-gradient(90deg, var(--color-purple), var(--color-cyan)); color: white; padding: 14px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 8px; font-size: 14px; font-family: 'Orbitron';}
 
         /* GAME SCREEN */
         .selection-header { text-align: center; margin-bottom: 15px; }
@@ -129,7 +168,6 @@
         .info-box h4 { margin: 0; font-size: 9px; color: var(--text-muted); font-family: 'Orbitron';}
         .info-box div { font-size: 18px; font-family: 'Orbitron'; color: var(--color-cyan); font-weight: bold; margin-top: 4px;}
         
-        /* NEW: Selection Stats (Players & Derash) */
         .stats-row { display: flex; gap: 10px; margin-bottom: 15px; }
         .stat-box { flex: 1; background: var(--panel-bg); border: 1px solid var(--glass-border); padding: 8px; border-radius: 8px; text-align: center; font-size: 12px; color: var(--text-muted); font-weight: bold;}
         .stat-box span { color: var(--color-gold); font-family: 'Orbitron'; font-size: 14px; margin-left: 5px;}
@@ -140,16 +178,12 @@
         .select-btn.selected { background: var(--color-cyan); color: #000; transform: scale(1.1); box-shadow: 0 0 10px var(--color-cyan); z-index: 2;} 
         .select-btn.taken { background: rgba(255, 23, 68, 0.4); border-color: var(--color-red); color: #fff; pointer-events: none; } 
         
-        /* GAME ROOM */
         .game-room { display: flex; flex-direction: column; gap: 8px; height: calc(100vh - 130px); }
-        
-        /* NEW: Game Room Top Header */
         .room-top-header { display: flex; justify-content: space-between; background: var(--panel-bg); padding: 8px 10px; border-radius: 8px; border: 1px solid var(--glass-border); font-size: 10px; color: var(--text-muted); font-weight: bold; text-align: center;}
         .room-top-header div { display: flex; flex-direction: column; gap: 2px;}
         .room-top-header span { color: var(--color-cyan); font-family: 'Orbitron'; font-size: 12px;}
 
         .room-content { display: flex; gap: 8px; flex: 1; overflow: hidden; }
-        
         .left-panel { flex: 1; display: flex; flex-direction: column; background: var(--panel-bg); border: 1px solid var(--glass-border); border-radius: 12px; padding: 8px; }
         .letters-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 8px; text-align: center; font-weight: 900; font-size: 16px; font-family: 'Orbitron'; color: var(--color-cyan);}
         .number-grid { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; overflow-y: auto;}
@@ -169,7 +203,6 @@
         .cards-container { flex: 1; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 10px; }
         .bingo-card-wrapper { min-width: 100%; scroll-snap-align: center; display: flex; flex-direction: column; position: relative;}
         .almost-badge { position: absolute; top: -5px; right: -5px; background: var(--color-red); color: #fff; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 900; font-family: 'Orbitron'; box-shadow: 0 0 15px var(--color-red); z-index: 10; animation: pulseRed 1s infinite; border: 2px solid #fff; }
-        
         .card-header { text-align: center; font-family: 'Orbitron'; font-weight: bold; color: var(--color-cyan); margin-bottom: 4px; font-size: 12px;}
         .bingo-card { background: var(--panel-bg); border: 1px solid var(--glass-border); border-radius: 10px; padding: 6px; display: flex; flex-direction: column; justify-content: center; flex: 1; }
         .bingo-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; margin-bottom: 2px;}
@@ -177,36 +210,21 @@
         .bingo-cell.marked { background: var(--color-cyan); color: #000; }
         .bingo-cell.free { background: var(--color-gold); color: #000; font-size: 9px;}
 
-        /* NEW: Late Joiner Message */
         .late-joiner-box { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; background: rgba(0,0,0,0.3); border-radius: 10px; border: 2px dashed var(--glass-border); padding: 20px; text-align: center; }
         .late-joiner-box h3 { color: var(--color-cyan); margin: 0 0 10px 0; font-size: 14px; }
         .late-joiner-box p { color: var(--text-muted); font-size: 12px; margin: 0; }
 
-        /* WINNER OVERLAY (Updated for Full Card) */
         #winner-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(10, 9, 20, 0.95); z-index: 3000; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; text-align: center; backdrop-filter: blur(5px);}
         .winner-title { color: var(--color-gold); font-size: 35px; margin: 0; font-family: 'Orbitron'; text-shadow: 0 0 15px var(--color-gold);}
-        
-        /* Full Winning Card Display */
         .winning-card-container { background: var(--panel-bg); border: 2px solid var(--color-gold); border-radius: 12px; padding: 10px; margin: 15px 0; width: 100%; max-width: 300px; box-shadow: 0 0 20px rgba(251, 192, 45, 0.3);}
         .win-card-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 4px;}
         .win-card-cell { background: rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: bold; border-radius: 4px; aspect-ratio: 1; color: var(--text-muted); }
         .win-card-cell.highlight { background: var(--color-green); color: #000; box-shadow: 0 0 8px var(--color-green); }
         .win-card-cell.free { background: var(--color-gold); color: #000; }
 
-        /* FORMS */
-        .form-container { background: var(--panel-bg); border: 1px solid var(--glass-border); border-radius: 12px; padding: 12px; margin-bottom: 15px;}
-        .method-options { display: flex; gap: 8px; margin-bottom: 12px;}
-        .method-btn { flex: 1; background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border); padding: 8px; border-radius: 6px; text-align: center; font-weight: bold; font-size: 11px; cursor: pointer;}
-        .method-btn.active { border-color: var(--color-cyan); background: rgba(0, 229, 255, 0.1); }
-        .input-group { margin-bottom: 8px; }
-        .input-group label { display: block; font-size: 10px; color: var(--text-muted); margin-bottom: 4px;}
-        .input-group input, .input-group textarea { width: 100%; padding: 10px; background: rgba(0,0,0,0.3); border: 1px solid var(--glass-border); border-radius: 6px; color: white; outline: none; font-size: 13px;}
-        .info-box-dep { background: rgba(255, 202, 40, 0.1); border: 1px dashed var(--color-gold); padding: 8px; border-radius: 6px; font-size: 12px; color: var(--color-gold); display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;}
-        .copy-btn { background: var(--color-gold); color: #000; border: none; padding: 5px 10px; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 11px;}
-        .submit-btn { background: linear-gradient(90deg, var(--color-purple), var(--color-cyan)); color: white; padding: 12px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 8px; font-size: 13px;}
-
         .hidden { display: none !important; }
         @keyframes pulseRed { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
     </style>
 </head>
 <body>
@@ -246,7 +264,7 @@
 
         <div class="games-grid">
             <div class="game-tile tile-bingo" onclick="startBingo()">
-                <img src="/logo.png" alt="Riva Bingo" style="width: 35px; height: 35px; border-radius: 8px; object-fit: contain; filter: drop-shadow(0 0 5px rgba(255,255,255,0.3));">
+                <img src="/logo.png" alt="Riva Bingo" style="width: 35px; height: 35px; border-radius: 8px; object-fit: contain;">
                 <h4>RIVA BINGO</h4>
             </div>
             <div class="game-tile tile-aviator" onclick="alert('Coming Soon! ✈️')">
@@ -295,31 +313,10 @@
             </div>
         </div>
 
+        <!-- Buttoonni xiqqaatan -->
         <div class="action-buttons">
-            <button class="btn-deposit" onclick="toggleForm('deposit')">↓ DEPOSIT</button>
-            <button class="btn-withdraw" onclick="toggleForm('withdraw')">↑ WITHDRAW</button>
-        </div>
-
-        <div id="form-deposit" class="form-container hidden">
-            <div class="method-options">
-                <div class="method-btn active" onclick="selectMethod('deposit', 'Telebirr', this)"><img src="/telebirr.png" style="height:16px;"><br>Telebirr</div>
-                <div class="method-btn" onclick="selectMethod('deposit', 'CBE Birr', this)"><img src="/cbe.png" style="height:16px;"><br>CBE</div>
-            </div>
-            <div class="info-box-dep"><span>Send to: <b id="dep-acc-num">...</b></span><button class="copy-btn" onclick="copyAccount()">Copy</button></div>
-            <div class="input-group"><label>Amount (ETB)</label><input type="number" id="deposit-amount" placeholder="50"></div>
-            <div class="input-group"><label>TXN ID / SMS</label><textarea id="deposit-txn" rows="2" placeholder="Paste TXN here..."></textarea></div>
-            <button class="submit-btn" onclick="submitDeposit()">Verify & Deposit</button>
-        </div>
-
-        <div id="form-withdraw" class="form-container hidden">
-            <div class="method-options">
-                <div class="method-btn active" onclick="selectMethod('withdraw', 'Telebirr', this)">Telebirr</div>
-                <div class="method-btn" onclick="selectMethod('withdraw', 'CBE Birr', this)">CBE Birr</div>
-            </div>
-            <div class="input-group"><label>Account Name</label><input type="text" id="withdraw-name" placeholder="Abebe Kebede"></div>
-            <div class="input-group"><label>Account Number</label><input type="text" id="withdraw-account" placeholder="0912..."></div>
-            <div class="input-group"><label>Amount (ETB)</label><input type="number" id="withdraw-amount" placeholder="50"></div>
-            <button class="submit-btn" style="background:var(--color-red);" onclick="submitWithdraw()">Request Withdraw</button>
+            <button class="btn-deposit" onclick="openModal('deposit')">↓ DEPOSIT</button>
+            <button class="btn-withdraw" onclick="openModal('withdraw')">↑ WITHDRAW</button>
         </div>
 
         <div class="menu-title">BONUS CENTER</div>
@@ -341,7 +338,6 @@
                 <div class="info-box"><h4>BALANCE</h4><div id="game-bal">15 ETB</div></div>
             </div>
             
-            <!-- NEW: Point 1 & 2 - Players & Derash -->
             <div class="stats-row">
                 <div class="stat-box">Players: <span id="sel-players">0</span></div>
                 <div class="stat-box">Derash: <span id="sel-prize">0</span> ETB</div>
@@ -355,7 +351,6 @@
         </div>
 
         <div id="view-room" class="game-room hidden">
-            <!-- NEW: Game Room Top Header -->
             <div class="room-top-header">
                 <div>STAKE<span>10 ETB</span></div>
                 <div>STATUS<span id="room-status">Waiting</span></div>
@@ -376,7 +371,7 @@
                     </div>
                     <div class="recent-vertical" id="recent-vertical"></div>
                     <div class="cards-container" id="my-cards-container">
-                        <!-- Late joiner message will be injected here -->
+                        <!-- Late joiner message -->
                     </div>
                 </div>
             </div>
@@ -390,15 +385,67 @@
         <div onclick="switchTab('profile')" id="nav-profile"><div class="icon">👤</div>Profile</div>
     </div>
 
+    <!-- DEPOSIT/WITHDRAW MODAL (Bottom Sheet) -->
+    <div class="modal-overlay" id="transaction-modal" onclick="closeModal(event)">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h3 id="modal-title">Deposit</h3>
+                <button class="close-modal" onclick="closeModal()">✖</button>
+            </div>
+
+            <!-- Deposit Form -->
+            <div id="form-deposit" class="form-container">
+                <div class="method-options">
+                    <div class="method-btn active" onclick="selectMethod('deposit', 'Telebirr', this)"><img src="/telebirr.png" style="height:16px;"><br>Telebirr</div>
+                    <div class="method-btn" onclick="selectMethod('deposit', 'CBE Birr', this)"><img src="/cbe.png" style="height:16px;"><br>CBE</div>
+                </div>
+                <div class="info-box-dep"><span>Send to: <b id="dep-acc-num">...</b></span><button class="copy-btn" onclick="copyAccount()">Copy</button></div>
+                
+                <div class="input-group">
+                    <label>Amount (ETB) <span>Min: 30 | Max: 10,000</span></label>
+                    <input type="number" id="deposit-amount" placeholder="30">
+                </div>
+                <div class="quick-amounts">
+                    <button class="quick-btn" onclick="setAmount('deposit-amount', 50)">50</button>
+                    <button class="quick-btn" onclick="setAmount('deposit-amount', 100)">100</button>
+                    <button class="quick-btn" onclick="setAmount('deposit-amount', 200)">200</button>
+                    <button class="quick-btn" onclick="setAmount('deposit-amount', 500)">500</button>
+                    <button class="quick-btn" onclick="setAmount('deposit-amount', 1000)">1000</button>
+                </div>
+                
+                <div class="input-group"><label>TXN ID / SMS</label><textarea id="deposit-txn" rows="2" placeholder="Paste TXN here..."></textarea></div>
+                <button class="submit-btn" onclick="submitDeposit()">Verify & Deposit</button>
+            </div>
+
+            <!-- Withdraw Form -->
+            <div id="form-withdraw" class="form-container">
+                <div class="method-options">
+                    <div class="method-btn active" onclick="selectMethod('withdraw', 'Telebirr', this)">Telebirr</div>
+                    <div class="method-btn" onclick="selectMethod('withdraw', 'CBE Birr', this)">CBE Birr</div>
+                </div>
+                <div class="input-group"><label>Account Name</label><input type="text" id="withdraw-name" placeholder="Abebe Kebede"></div>
+                <div class="input-group"><label>Account Number</label><input type="text" id="withdraw-account" placeholder="0912..."></div>
+                <div class="input-group">
+                    <label>Amount (ETB) <span>Min: 30 | Max: 10,000</span></label>
+                    <input type="number" id="withdraw-amount" placeholder="30">
+                </div>
+                <div class="quick-amounts">
+                    <button class="quick-btn" onclick="setAmount('withdraw-amount', 50)">50</button>
+                    <button class="quick-btn" onclick="setAmount('withdraw-amount', 100)">100</button>
+                    <button class="quick-btn" onclick="setAmount('withdraw-amount', 200)">200</button>
+                    <button class="quick-btn" onclick="setAmount('withdraw-amount', 500)">500</button>
+                </div>
+                <button class="submit-btn" style="background:var(--color-red);" onclick="submitWithdraw()">Request Withdraw</button>
+            </div>
+        </div>
+    </div>
+
     <!-- WINNER OVERLAY -->
     <div id="winner-overlay" class="hidden">
         <h1 class="winner-title">BINGO! 🏆</h1>
         <div style="color:var(--text-muted); margin:10px 0; font-size:14px;">Winning number <b id="win-num" style="color:var(--color-cyan);"></b></div>
         <div style="font-size: 18px; font-weight: bold; margin-bottom: 10px; color:var(--color-cyan);"><span id="win-name"></span></div>
-        
-        <!-- NEW: Full Winning Card Display -->
         <div class="winning-card-container" id="winning-card-display"></div>
-        
         <div style="color:var(--color-gold); font-weight:bold; font-size: 18px; margin-bottom: 15px;">Prize: <span id="win-prize">0</span> ETB</div>
         <div style="color:var(--text-muted); font-weight:bold; font-size:16px;">Next round in <span id="countdown">5</span>s</div>
     </div>
@@ -416,7 +463,6 @@
         let isBalHidden = false;
         let isLateJoiner = false;
 
-        // Recover state from LocalStorage
         const savedCards = localStorage.getItem('riva_myCards');
         const savedCardIds = localStorage.getItem('riva_cardIds');
         if(savedCards && savedCardIds) {
@@ -490,17 +536,11 @@
             switchTab('game');
         }
 
-        // Voice Toggle Logic
         function toggleVoice() {
             isVoiceOn = !isVoiceOn;
             const btn = document.getElementById('voice-toggle');
-            if (isVoiceOn) {
-                btn.innerText = '🔊';
-                btn.classList.remove('muted');
-            } else {
-                btn.innerText = '🔇';
-                btn.classList.add('muted');
-            }
+            if (isVoiceOn) { btn.innerText = '🔊'; btn.classList.remove('muted'); } 
+            else { btn.innerText = '🔇'; btn.classList.add('muted'); }
         }
 
         socket.on('user_data_update', (data) => {
@@ -527,11 +567,35 @@
         socket.on('success_msg', (msg) => alert(msg));
         socket.on('error_msg', (msg) => alert(msg));
 
-        function toggleForm(type) {
-            document.getElementById('form-deposit').classList.add('hidden');
-            document.getElementById('form-withdraw').classList.add('hidden');
-            if(type === 'deposit') document.getElementById('form-deposit').classList.remove('hidden');
-            if(type === 'withdraw') document.getElementById('form-withdraw').classList.remove('hidden');
+        // MODAL LOGIC
+        function openModal(type) {
+            const modal = document.getElementById('transaction-modal');
+            const depForm = document.getElementById('form-deposit');
+            const withForm = document.getElementById('form-withdraw');
+            const title = document.getElementById('modal-title');
+
+            modal.classList.add('active');
+            
+            if(type === 'deposit') {
+                depForm.classList.add('active');
+                withForm.classList.remove('active');
+                title.innerText = 'Deposit';
+                title.style.color = 'var(--color-cyan)';
+            } else {
+                withForm.classList.add('active');
+                depForm.classList.remove('active');
+                title.innerText = 'Withdraw';
+                title.style.color = 'var(--color-red)';
+            }
+        }
+
+        function closeModal(event) {
+            if(event && event.target !== event.currentTarget) return;
+            document.getElementById('transaction-modal').classList.remove('active');
+        }
+
+        function setAmount(inputId, amount) {
+            document.getElementById(inputId).value = amount;
         }
 
         let currentDepositMethod = 'Telebirr';
@@ -555,10 +619,12 @@
         function submitDeposit() {
             const txn = document.getElementById('deposit-txn').value;
             const amount = parseInt(document.getElementById('deposit-amount').value);
-            if(!amount || amount < 10) return alert("Min 10 ETB");
+            if(!amount || amount < 30) return alert("Min 30 ETB");
+            if(amount > 10000) return alert("Max 10,000 ETB");
             if(!txn) return alert("Enter TXN ID");
             socket.emit('submit_transaction', { type: 'deposit', amount, method: currentDepositMethod, details: txn, userId, userName });
             document.getElementById('deposit-txn').value = ''; document.getElementById('deposit-amount').value = '';
+            closeModal();
             alert("Submitted! Wait for admin.");
         }
 
@@ -567,9 +633,12 @@
             const acc = document.getElementById('withdraw-account').value;
             const amount = parseInt(document.getElementById('withdraw-amount').value);
             if(!name || !acc || !amount) return alert("Fill all fields");
+            if(amount < 30) return alert("Min 30 ETB");
+            if(amount > 10000) return alert("Max 10,000 ETB");
             if(amount > myMainBal) return alert("Insufficient Main Balance!");
             socket.emit('submit_transaction', { type: 'withdraw', amount, method: currentWithdrawMethod, details: `Name: ${name}, Acc: ${acc}`, userId, userName });
             document.getElementById('withdraw-amount').value = '';
+            closeModal();
             alert("Withdraw submitted!");
         }
 
@@ -603,7 +672,6 @@
             numGrid.appendChild(cell);
         }
 
-        // Point 1: Update Players & Derash in Selection
         socket.on('room_stats', (stats) => {
             document.getElementById('sel-players').innerText = stats.players;
             document.getElementById('sel-prize').innerText = stats.prize;
@@ -644,7 +712,6 @@
             }
         });
 
-        // Point 3: Late Joiner Handling
         socket.on('late_joiner', () => {
             isLateJoiner = true;
             const container = document.getElementById('my-cards-container');
@@ -659,7 +726,6 @@
 
         socket.on('your_cards', (data) => {
             myCards = data.cards; myCardIds = data.cardIds;
-            // Save to local storage for reconnects
             localStorage.setItem('riva_myCards', JSON.stringify(myCards));
             localStorage.setItem('riva_cardIds', JSON.stringify(myCardIds));
             
@@ -709,7 +775,6 @@
             myCards.forEach((_, index) => { const cardCell = document.getElementById(`c${index}-cell-${num}`); if (cardCell) cardCell.classList.add('marked'); });
         });
 
-        // Point 2 & 3: Winner Full Card Display
         socket.on('winner_announced', (data) => {
             const sfxWin = document.getElementById('sfx-win');
             if(isAudioUnlocked) { sfxWin.currentTime = 0; sfxWin.play().catch(e=>{}); }
@@ -720,29 +785,18 @@
             document.getElementById('win-name').innerText = data.name;
             document.getElementById('win-prize').innerText = data.prize;
 
-            // Render Full Winning Card
             const winCardContainer = document.getElementById('winning-card-display');
             winCardContainer.innerHTML = '';
-            
-            // Note: Server sends `winningCard` as 5x5 matrix
             if(data.winningCard) {
                 for(let r=0; r<5; r++) {
-                    const rowDiv = document.createElement('div');
-                    rowDiv.className = 'win-card-row';
+                    const rowDiv = document.createElement('div'); rowDiv.className = 'win-card-row';
                     for(let c=0; c<5; c++) {
-                        const cell = document.createElement('div');
-                        cell.className = 'win-card-cell';
+                        const cell = document.createElement('div'); cell.className = 'win-card-cell';
                         const val = data.winningCard[r][c];
-                        
-                        if (val === 'FREE') {
-                            cell.classList.add('free');
-                            cell.innerText = 'FREE';
-                        } else {
+                        if (val === 'FREE') { cell.classList.add('free'); cell.innerText = 'FREE'; } 
+                        else {
                             cell.innerText = val;
-                            // Highlight if this number was called
-                            if(calledNumbersList.includes(val)) {
-                                cell.classList.add('highlight');
-                            }
+                            if(calledNumbersList.includes(val)) { cell.classList.add('highlight'); }
                         }
                         rowDiv.appendChild(cell);
                     }
