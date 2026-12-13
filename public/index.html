@@ -7,219 +7,258 @@
     <script src="/socket.io/socket.io.js"></script>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <!-- Fonts: Inter for text, Orbitron for numbers/headers -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+    
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
         :root {
-            --bg-dark: #060511;
-            --panel-bg: #12102a; 
-            --glass-border: rgba(255, 255, 255, 0.1);
-            --text-main: #ffffff; 
-            --text-muted: #8b8b9f;
-            --color-cyan: #00e5ff; 
-            --color-gold: #fbc02d; 
-            --color-red: #ff1744; 
-            --color-purple: #d500f9; 
-            --color-green: #4caf50;
-            --color-orange: #fbc02d; 
+            --bg-dark: #0B1120; /* Deep Navy/Slate */
+            --panel-bg: rgba(255, 255, 255, 0.03); /* Glass Effect */
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --text-main: #F8FAFC; 
+            --text-muted: #94A3B8;
+            --color-emerald: #10B981; 
+            --color-gold: #F59E0B; 
+            --color-red: #EF4444; 
+            --color-purple: #8B5CF6; 
         }
+        
         * { box-sizing: border-box; }
         
         body { 
-            background-color: var(--bg-dark); color: var(--text-main); font-family: 'Segoe UI', sans-serif; 
+            background-color: var(--bg-dark); color: var(--text-main); font-family: 'Inter', sans-serif; 
             margin: 0; padding: 0; 
+            background-image: radial-gradient(circle at top right, rgba(139, 92, 246, 0.05), transparent 40%), radial-gradient(circle at bottom left, rgba(16, 185, 129, 0.05), transparent 40%);
         }
+
+        .font-orb { font-family: 'Orbitron', sans-serif; }
         
         /* SPLASH SCREEN */
         #splash-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-dark); z-index: 10000; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 1s ease-out; }
-        .splash-img { width: 80%; max-width: 300px; border-radius: 20px; box-shadow: 0 0 30px rgba(0, 229, 255, 0.5); animation: pulseLogo 1.5s infinite alternate; }
-        @keyframes pulseLogo { 0% { transform: scale(0.95); } 100% { transform: scale(1.05); box-shadow: 0 0 40px rgba(0, 229, 255, 0.8); } }
+        .splash-img { width: 80%; max-width: 300px; border-radius: 20px; box-shadow: 0 0 30px rgba(139, 92, 246, 0.3); animation: pulseLogo 1.5s infinite alternate; }
+        @keyframes pulseLogo { 0% { transform: scale(0.95); } 100% { transform: scale(1.05); box-shadow: 0 0 40px rgba(139, 92, 246, 0.5); } }
 
         /* TOP HEADER */
         .top-header-custom { display: flex; justify-content: space-between; align-items: center; padding: 15px; }
         .header-left { flex: 1; }
         .logo-area { display: flex; align-items: center; gap: 6px; margin-bottom: 5px;}
         .logo-icon { font-size: 24px; color: var(--color-gold); }
-        .logo-text { font-family: 'Orbitron'; font-size: 18px; font-weight: bold; color: #fff; letter-spacing: 1px;}
+        .logo-text { font-family: 'Orbitron', sans-serif; font-size: 18px; font-weight: bold; color: #fff; letter-spacing: 1px;}
         .logo-text span { color: var(--color-gold); }
-        .welcome-msg { font-size: 12px; color: var(--text-muted); margin-top: 5px;}
-        .welcome-msg span { color: #fff; font-weight: bold; }
+        .welcome-msg { font-size: 12px; color: var(--text-muted); margin-top: 5px; font-weight: 500;}
+        .welcome-msg span { color: #fff; font-weight: 600; }
 
-        /* BALANCE CARD */
+        /* BALANCE CARD (Glass) */
         .balance-card-hub { 
-            background: linear-gradient(180deg, #1c112b, #120a1f);
-            border: 1.5px solid #7b2cbf; 
+            background: var(--panel-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border); 
             border-radius: 12px; 
             padding: 10px 12px; 
             width: 150px;
-            box-shadow: 0 0 15px rgba(123, 44, 191, 0.2);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
         }
         .bal-header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;}
-        .balance-card-hub h3 { margin: 0; font-size: 9px; color: var(--text-muted); letter-spacing: 0.5px; font-weight: bold;}
+        .balance-card-hub h3 { margin: 0; font-size: 9px; color: var(--text-muted); letter-spacing: 0.5px; font-weight: 600;}
         .eye-icon { cursor: pointer; font-size: 12px; user-select: none; opacity: 0.7;}
-        .balance-card-hub .total-bal { font-size: 16px; font-family: 'Orbitron'; font-weight: 900; color: var(--color-gold);}
+        .balance-card-hub .total-bal { font-size: 18px; font-family: 'Orbitron', sans-serif; font-weight: 700; color: var(--color-gold);}
 
         /* SCREENS */
         .screen { display: none; padding: 0 15px; padding-bottom: 90px; min-height: 100vh; }
-        .screen.active { display: block; }
+        .screen.active { display: block; animation: fadeIn 0.4s ease; }
 
         /* OUR GAMES GRID */
         .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; margin-top: 15px;}
-        .section-header h3 { margin: 0; font-family: 'Orbitron'; font-size: 18px; color: #fff;}
-        .section-header span { font-size: 12px; color: var(--text-muted); font-weight: bold; cursor: pointer;}
+        .section-header h3 { margin: 0; font-family: 'Orbitron', sans-serif; font-size: 16px; color: #fff;}
+        .section-header span { font-size: 12px; color: var(--text-muted); font-weight: 600; cursor: pointer;}
         
         .games-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 25px;}
         .game-tile { 
-            background: #12102a; border-radius: 15px; padding: 15px 5px; display: flex; flex-direction: column; align-items: center; justify-content: center;
-            cursor: pointer; aspect-ratio: 1; gap: 8px; transition: transform 0.2s ease, box-shadow 0.2s ease;
+            background: var(--panel-bg); 
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px; 
+            padding: 15px 5px; 
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            cursor: pointer; aspect-ratio: 1; gap: 8px; transition: all 0.2s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
         }
-        .game-tile:active { transform: scale(0.95); }
-        .game-tile .icon { font-size: 35px; display: flex; align-items: center; justify-content: center; filter: drop-shadow(0 0 5px rgba(255,255,255,0.2));}
-        .game-tile h4 { margin: 0; font-size: 8px; color: #fff; font-family: 'Orbitron'; text-align: center; letter-spacing: 0.5px;}
+        .game-tile:active { transform: scale(0.95); background: rgba(255,255,255,0.08);}
+        .game-tile .icon { font-size: 32px; display: flex; align-items: center; justify-content: center; filter: drop-shadow(0 0 8px rgba(255,255,255,0.1));}
+        .game-tile h4 { margin: 0; font-size: 8px; color: #E2E8F0; font-family: 'Orbitron', sans-serif; text-align: center; letter-spacing: 0.5px;}
         
-        .tile-bingo { border: 1.5px solid #d500f9; box-shadow: 0 0 10px rgba(213, 0, 249, 0.3);}
-        .tile-aviator { border: 1.5px solid #00e5ff; box-shadow: 0 0 10px rgba(0, 229, 255, 0.3);}
-        .tile-green { border: 1.5px solid #4caf50; box-shadow: 0 0 10px rgba(76, 175, 80, 0.2);}
-        .tile-orange { border: 1.5px solid #ff9800; box-shadow: 0 0 10px rgba(255, 152, 0, 0.2);}
-        .tile-blue { border: 1.5px solid #2196f3; box-shadow: 0 0 10px rgba(33, 150, 243, 0.2);}
-        .tile-purple { border: 1.5px solid #9c27b0; box-shadow: 0 0 10px rgba(156, 39, 176, 0.2);}
+        /* Subtle Themed Borders */
+        .tile-bingo { border-bottom: 2px solid var(--color-purple); }
+        .tile-aviator { border-bottom: 2px solid #3B82F6; }
+        .tile-green { border-bottom: 2px solid var(--color-emerald); }
+        .tile-orange { border-bottom: 2px solid var(--color-gold); }
+        .tile-blue { border-bottom: 2px solid #0EA5E9; }
+        .tile-purple { border-bottom: 2px solid #A855F7; }
 
         /* ACCOUNT STATUS */
-        .account-status-new { background: #100e26; border: 1px solid #1f1b45; border-radius: 15px; padding: 15px; margin-bottom: 20px;}
+        .account-status-new { 
+            background: var(--panel-bg); backdrop-filter: blur(10px); border: 1px solid var(--glass-border); 
+            border-radius: 16px; padding: 15px; margin-bottom: 20px;
+        }
         .acc-row { display: flex; justify-content: space-between; align-items: center; }
-        .acc-row span { font-size: 12px; color: var(--text-muted); font-weight: bold; letter-spacing: 0.5px;}
-        .acc-row .status-pill { background: rgba(76, 175, 80, 0.15); color: var(--color-green); padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: bold; border: 1px solid rgba(76, 175, 80, 0.3);}
-        .acc-row .rank-text { font-family: 'Orbitron'; font-size: 14px; color: #fff; font-weight: bold;}
-        .acc-divider { height: 1px; background: rgba(255,255,255,0.08); margin: 15px 0;}
+        .acc-row span { font-size: 12px; color: var(--text-muted); font-weight: 600; letter-spacing: 0.5px;}
+        .acc-row .status-pill { background: rgba(16, 185, 129, 0.15); color: var(--color-emerald); padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: bold; border: 1px solid rgba(16, 185, 129, 0.3);}
+        .acc-row .rank-text { font-family: 'Orbitron', sans-serif; font-size: 14px; color: var(--color-gold); font-weight: bold;}
+        .acc-divider { height: 1px; background: var(--glass-border); margin: 15px 0;}
 
         /* BOTTOM NAV */
-        .bottom-nav { position: fixed; bottom: 0; left: 0; width: 100%; display: flex; justify-content: space-around; background: #060511; border-top: 1px solid var(--glass-border); padding: 12px 0 15px 0; z-index: 1000; font-size: 11px; color: var(--text-muted); }
+        .bottom-nav { position: fixed; bottom: 0; left: 0; width: 100%; display: flex; justify-content: space-around; background: rgba(11, 17, 32, 0.95); backdrop-filter: blur(10px); border-top: 1px solid var(--glass-border); padding: 12px 0 15px 0; z-index: 1000; font-size: 11px; color: var(--text-muted); }
         .bottom-nav div { display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; width: 33%; font-weight: 600;}
         .bottom-nav .active { color: #fff; }
         .bottom-nav .icon { font-size: 20px; }
 
         /* PROFILE */
         .profile-header { text-align: center; margin-bottom: 20px; }
-        .profile-avatar { width: 90px; height: 90px; border-radius: 50%; background: var(--panel-bg); margin: 0 auto 10px; display: flex; align-items: center; justify-content: center; border: 2px solid var(--color-cyan); overflow: hidden; box-shadow: 0 0 15px rgba(0,229,255,0.4);}
+        .profile-avatar { width: 90px; height: 90px; border-radius: 50%; background: var(--panel-bg); margin: 0 auto 10px; display: flex; align-items: center; justify-content: center; border: 2px solid var(--glass-border); overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.3);}
         .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
-        .profile-name { font-size: 18px; font-weight: bold; font-family: 'Orbitron'; }
-        .profile-phone { color: var(--color-gold); font-size: 12px; background: rgba(255, 202, 40, 0.1); padding: 4px 10px; border-radius: 8px; display: inline-block; margin-top: 5px; border: 1px solid rgba(255,202,40,0.3);}
+        .profile-name { font-size: 18px; font-weight: 700; font-family: 'Orbitron', sans-serif; }
+        .profile-phone { color: var(--color-gold); font-size: 12px; background: rgba(245, 158, 11, 0.1); padding: 4px 12px; border-radius: 12px; display: inline-block; margin-top: 5px; border: 1px solid rgba(245, 158, 11, 0.2); font-weight: 600;}
         
-        .profile-balance-card { background: var(--panel-bg); border: 1px solid var(--glass-border); border-radius: 12px; padding: 15px; margin-bottom: 15px; }
-        .profile-balance-card h3 { margin: 0 0 5px 0; font-size: 10px; color: var(--text-muted); font-family: 'Orbitron';}
-        .profile-balance-card .total-bal { font-size: 26px; font-family: 'Orbitron'; font-weight: bold; color: var(--color-gold); margin-bottom: 10px;}
+        .profile-balance-card { background: var(--panel-bg); backdrop-filter: blur(10px); border: 1px solid var(--glass-border); border-radius: 16px; padding: 15px; margin-bottom: 15px; }
+        .profile-balance-card h3 { margin: 0 0 5px 0; font-size: 10px; color: var(--text-muted); font-family: 'Orbitron', sans-serif; letter-spacing: 1px;}
+        .profile-balance-card .total-bal { font-size: 26px; font-family: 'Orbitron', sans-serif; font-weight: bold; color: var(--color-gold); margin-bottom: 10px;}
         .wallet-split { display: flex; gap: 10px; }
-        .w-split-box { flex: 1; background: rgba(0,0,0,0.3); padding: 8px; border-radius: 8px; text-align: center; border: 1px solid rgba(255,255,255,0.05);}
+        .w-split-box { flex: 1; background: rgba(0,0,0,0.2); padding: 10px; border-radius: 10px; text-align: center; border: 1px solid var(--glass-border);}
         .w-split-box h4 { margin: 0; font-size: 9px; color: var(--text-muted);}
-        .w-split-box p { margin: 4px 0 0 0; font-size: 14px; font-weight: bold; font-family: 'Orbitron';}
+        .w-split-box p { margin: 4px 0 0 0; font-size: 14px; font-weight: bold; font-family: 'Orbitron', sans-serif;}
         .w-split-box.main p { color: var(--color-gold); }
-        .w-split-box.bonus p { color: var(--color-cyan); }
+        .w-split-box.bonus p { color: #38BDF8; }
 
         /* Action Buttons (Xiqqaatanii cinaa cinaa) */
         .action-buttons { display: flex; gap: 10px; margin-bottom: 20px; }
-        .action-buttons button { flex: 1; padding: 10px; border-radius: 8px; border: none; font-weight: bold; font-size: 12px; cursor: pointer; font-family: 'Orbitron'; box-shadow: 0 4px 10px rgba(0,0,0,0.3);}
-        .btn-deposit { background: var(--color-cyan); color: #000; }
-        .btn-withdraw { background: var(--color-red); color: #fff; }
+        .action-buttons button { flex: 1; padding: 12px; border-radius: 10px; border: none; font-weight: 700; font-size: 13px; cursor: pointer; font-family: 'Inter', sans-serif; box-shadow: 0 4px 10px rgba(0,0,0,0.2); transition: 0.2s;}
+        .action-buttons button:active { transform: scale(0.97); }
+        .btn-deposit { background: var(--color-emerald); color: #fff; }
+        .btn-withdraw { background: #991B1B; color: #fff; }
 
-        .menu-list { background: var(--panel-bg); border: 1px solid var(--glass-border); border-radius: 12px; overflow: hidden; margin-bottom: 15px;}
-        .menu-item { padding: 12px 15px; display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 13px; cursor: pointer;}
+        .menu-list { background: var(--panel-bg); backdrop-filter: blur(10px); border: 1px solid var(--glass-border); border-radius: 16px; overflow: hidden; margin-bottom: 15px;}
+        .menu-item { padding: 14px 15px; display: flex; justify-content: space-between; border-bottom: 1px solid var(--glass-border); font-size: 13px; font-weight: 500; cursor: pointer; transition: 0.2s;}
+        .menu-item:active { background: rgba(255,255,255,0.05); }
         .menu-item:last-child { border-bottom: none; }
-        .menu-title { color: var(--color-gold); font-family: 'Orbitron'; margin-bottom: 8px; font-size: 13px;}
+        .menu-title { color: var(--color-gold); font-family: 'Orbitron', sans-serif; margin-bottom: 8px; font-size: 12px; letter-spacing: 1px;}
+
+        /* Progress Bar (Rank) */
+        .rank-progress-container { margin-top: 10px; }
+        .rank-bar-bg { height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; overflow: hidden; }
+        .rank-bar-fill { height: 100%; background: linear-gradient(90deg, #B45309, var(--color-gold)); width: 45%; border-radius: 3px; }
 
         /* MODAL (Bottom Sheet) */
-        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 2000; display: none; align-items: flex-end; opacity: 0; transition: opacity 0.3s ease; }
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); z-index: 2000; display: none; align-items: flex-end; opacity: 0; transition: opacity 0.3s ease; }
         .modal-overlay.active { display: flex; opacity: 1; }
         
         .modal-content { 
-            background: #12102a; width: 100%; border-radius: 20px 20px 0 0; padding: 20px; 
+            background: #0F172A; width: 100%; border-radius: 24px 24px 0 0; padding: 20px; 
             transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-            border-top: 1px solid var(--color-cyan); max-height: 90vh; overflow-y: auto;
+            border-top: 1px solid var(--glass-border); max-height: 90vh; overflow-y: auto;
+            box-shadow: 0 -10px 40px rgba(0,0,0,0.5);
         }
         .modal-overlay.active .modal-content { transform: translateY(0); }
         
-        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
-        .modal-header h3 { margin: 0; font-family: 'Orbitron'; color: var(--color-cyan); }
-        .close-modal { background: transparent; border: none; color: var(--text-muted); font-size: 20px; cursor: pointer; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .modal-header h3 { margin: 0; font-family: 'Orbitron', sans-serif; font-size: 20px; }
+        .close-modal { background: transparent; border: none; color: var(--text-muted); font-size: 24px; cursor: pointer; line-height: 1;}
 
         .form-container { display: none; }
         .form-container.active { display: block; animation: fadeIn 0.3s ease; }
 
-        .method-options { display: flex; gap: 8px; margin-bottom: 12px;}
-        .method-btn { flex: 1; background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border); padding: 8px; border-radius: 6px; text-align: center; font-weight: bold; font-size: 11px; cursor: pointer;}
-        .method-btn.active { border-color: var(--color-cyan); background: rgba(0, 229, 255, 0.1); }
+        .method-options { display: flex; gap: 10px; margin-bottom: 15px;}
+        .method-btn { flex: 1; background: var(--panel-bg); border: 1px solid var(--glass-border); padding: 10px; border-radius: 10px; text-align: center; font-weight: 600; font-size: 12px; cursor: pointer; color: var(--text-muted); transition: 0.2s;}
+        .method-btn.active { border-color: var(--color-emerald); background: rgba(16, 185, 129, 0.1); color: #fff; }
         
-        .input-group { margin-bottom: 12px; }
-        .input-group label { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted); margin-bottom: 4px;}
-        .input-group input, .input-group textarea { width: 100%; padding: 12px; background: rgba(0,0,0,0.3); border: 1px solid var(--glass-border); border-radius: 6px; color: white; outline: none; font-size: 14px;}
+        /* Input Fields with Icons */
+        .input-group { margin-bottom: 15px; position: relative;}
+        .input-group label { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); margin-bottom: 6px; font-weight: 600;}
+        .input-wrapper { position: relative; display: flex; align-items: center; }
+        .input-icon { position: absolute; left: 12px; font-size: 16px; color: var(--text-muted); }
+        .input-group input, .input-group textarea { width: 100%; padding: 14px 14px 14px 40px; background: rgba(0,0,0,0.2); border: 1px solid var(--glass-border); border-radius: 10px; color: white; outline: none; font-size: 14px; transition: 0.2s;}
+        .input-group input:focus, .input-group textarea:focus { border-color: var(--color-emerald); }
         
-        /* Quick Amounts (Buttoonni lakkoofsaa) */
-        .quick-amounts { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;}
-        .quick-btn { flex: 1; padding: 8px; background: rgba(0, 229, 255, 0.1); border: 1px solid rgba(0, 229, 255, 0.3); color: var(--color-cyan); border-radius: 6px; font-weight: bold; font-size: 12px; cursor: pointer; transition: 0.2s;}
-        .quick-btn:active { background: var(--color-cyan); color: #000; }
+        /* Quick Amounts */
+        .quick-amounts { display: flex; gap: 8px; margin-bottom: 15px; flex-wrap: wrap;}
+        .quick-btn { flex: 1; padding: 10px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--glass-border); color: #fff; border-radius: 8px; font-weight: 600; font-size: 12px; cursor: pointer; transition: 0.2s;}
+        .quick-btn:active { background: var(--color-emerald); border-color: var(--color-emerald); }
 
-        .info-box-dep { background: rgba(255, 202, 40, 0.1); border: 1px dashed var(--color-gold); padding: 10px; border-radius: 6px; font-size: 12px; color: var(--color-gold); display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;}
-        .copy-btn { background: var(--color-gold); color: #000; border: none; padding: 5px 10px; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 11px;}
-        .submit-btn { background: linear-gradient(90deg, var(--color-purple), var(--color-cyan)); color: white; padding: 14px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 8px; font-size: 14px; font-family: 'Orbitron';}
+        /* Bank Card Style Send To */
+        .bank-card { background: linear-gradient(135deg, #1E293B, #0F172A); border: 1px solid var(--glass-border); padding: 15px; border-radius: 12px; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; box-shadow: inset 0 0 20px rgba(0,0,0,0.5);}
+        .bank-info span { display: block; font-size: 10px; color: var(--text-muted); margin-bottom: 4px;}
+        .bank-info b { font-size: 14px; font-weight: 600; color: #fff; font-family: 'Inter', sans-serif;}
+        .copy-btn { background: var(--color-gold); color: #000; border: none; padding: 8px 12px; border-radius: 6px; font-weight: 700; cursor: pointer; font-size: 12px;}
 
-        /* GAME SCREEN */
+        .submit-btn { color: white; padding: 16px; border: none; border-radius: 10px; font-weight: 700; cursor: pointer; width: 100%; margin-top: 10px; font-size: 15px; font-family: 'Inter', sans-serif; transition: 0.2s;}
+        .submit-btn:active { transform: scale(0.98); }
+        .submit-btn.deposit { background: var(--color-emerald); box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);}
+        .submit-btn.withdraw { background: #991B1B; box-shadow: 0 4px 15px rgba(153, 27, 27, 0.3);}
+
+        /* GAME SCREEN (Same as before, minor tweaks) */
         .selection-header { text-align: center; margin-bottom: 15px; }
-        .selection-header img { width: 70px; border-radius: 8px; margin-bottom: 5px; border: 1px solid var(--color-cyan);}
+        .selection-header img { width: 70px; border-radius: 12px; margin-bottom: 5px; border: 1px solid var(--glass-border);}
         .top-info-row { display: flex; gap: 10px; margin-bottom: 15px;}
-        .info-box { background: var(--panel-bg); border: 1px solid var(--glass-border); border-radius: 8px; padding: 8px; flex: 1; text-align: center;}
-        .info-box h4 { margin: 0; font-size: 9px; color: var(--text-muted); font-family: 'Orbitron';}
-        .info-box div { font-size: 18px; font-family: 'Orbitron'; color: var(--color-cyan); font-weight: bold; margin-top: 4px;}
+        .info-box { background: var(--panel-bg); border: 1px solid var(--glass-border); border-radius: 12px; padding: 10px; flex: 1; text-align: center;}
+        .info-box h4 { margin: 0; font-size: 9px; color: var(--text-muted); font-family: 'Orbitron', sans-serif;}
+        .info-box div { font-size: 18px; font-family: 'Orbitron', sans-serif; color: var(--color-emerald); font-weight: bold; margin-top: 4px;}
         
         .stats-row { display: flex; gap: 10px; margin-bottom: 15px; }
-        .stat-box { flex: 1; background: var(--panel-bg); border: 1px solid var(--glass-border); padding: 8px; border-radius: 8px; text-align: center; font-size: 12px; color: var(--text-muted); font-weight: bold;}
-        .stat-box span { color: var(--color-gold); font-family: 'Orbitron'; font-size: 14px; margin-left: 5px;}
+        .stat-box { flex: 1; background: var(--panel-bg); border: 1px solid var(--glass-border); padding: 8px; border-radius: 12px; text-align: center; font-size: 12px; color: var(--text-muted); font-weight: 600;}
+        .stat-box span { color: var(--color-gold); font-family: 'Orbitron', sans-serif; font-size: 14px; margin-left: 5px;}
 
-        .stake-info { display: flex; justify-content: space-between; margin-bottom: 10px; color: var(--color-gold); font-family: 'Orbitron'; font-weight: bold; font-size: 12px;}
+        .stake-info { display: flex; justify-content: space-between; margin-bottom: 10px; color: var(--text-muted); font-weight: 600; font-size: 12px;}
+        .stake-info span:last-child { color: var(--color-gold); }
+        
         .card-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; padding-bottom: 20px; }
-        .select-btn { background: var(--panel-bg); border: 1px solid var(--glass-border); color: var(--text-main); padding: 10px 0; border-radius: 6px; font-weight: bold; font-size: 11px; text-align: center; transition: 0.2s; }
-        .select-btn.selected { background: var(--color-cyan); color: #000; transform: scale(1.1); box-shadow: 0 0 10px var(--color-cyan); z-index: 2;} 
-        .select-btn.taken { background: rgba(255, 23, 68, 0.4); border-color: var(--color-red); color: #fff; pointer-events: none; } 
+        .select-btn { background: var(--panel-bg); border: 1px solid var(--glass-border); color: var(--text-main); padding: 10px 0; border-radius: 8px; font-weight: 600; font-size: 11px; text-align: center; transition: 0.2s; }
+        .select-btn.selected { background: var(--color-emerald); color: #fff; transform: scale(1.1); box-shadow: 0 0 15px rgba(16, 185, 129, 0.4); z-index: 2;} 
+        .select-btn.taken { background: rgba(239, 68, 68, 0.2); border-color: rgba(239, 68, 68, 0.5); color: #fff; pointer-events: none; } 
         
         .game-room { display: flex; flex-direction: column; gap: 8px; height: calc(100vh - 130px); }
-        .room-top-header { display: flex; justify-content: space-between; background: var(--panel-bg); padding: 8px 10px; border-radius: 8px; border: 1px solid var(--glass-border); font-size: 10px; color: var(--text-muted); font-weight: bold; text-align: center;}
+        .room-top-header { display: flex; justify-content: space-between; background: var(--panel-bg); padding: 10px; border-radius: 12px; border: 1px solid var(--glass-border); font-size: 10px; color: var(--text-muted); font-weight: 600; text-align: center;}
         .room-top-header div { display: flex; flex-direction: column; gap: 2px;}
-        .room-top-header span { color: var(--color-cyan); font-family: 'Orbitron'; font-size: 12px;}
+        .room-top-header span { color: var(--color-emerald); font-family: 'Orbitron', sans-serif; font-size: 12px;}
 
         .room-content { display: flex; gap: 8px; flex: 1; overflow: hidden; }
         .left-panel { flex: 1; display: flex; flex-direction: column; background: var(--panel-bg); border: 1px solid var(--glass-border); border-radius: 12px; padding: 8px; }
-        .letters-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 8px; text-align: center; font-weight: 900; font-size: 16px; font-family: 'Orbitron'; color: var(--color-cyan);}
+        .letters-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 8px; text-align: center; font-weight: 900; font-size: 16px; font-family: 'Orbitron', sans-serif; color: var(--color-gold);}
         .number-grid { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; overflow-y: auto;}
-        .num-cell { background: rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--text-muted); border-radius: 4px; transition: 0.3s; }
-        .num-cell.called { background: var(--color-cyan); color: #000; box-shadow: 0 0 5px var(--color-cyan); font-weight: bold;}
+        .num-cell { background: rgba(255,255,255,0.03); display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--text-muted); border-radius: 6px; transition: 0.3s; font-weight: 600;}
+        .num-cell.called { background: var(--color-emerald); color: #fff; box-shadow: 0 0 8px rgba(16, 185, 129, 0.4); font-weight: bold;}
         
         .right-panel { flex: 1.2; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
-        .last-num-box { background: var(--panel-bg); border: 1px solid var(--glass-border); border-radius: 10px; padding: 8px; display: flex; justify-content: space-between; align-items: center;}
-        .last-num-box h4 { margin: 0; font-size: 10px; color: var(--text-muted);}
-        .last-num-box .big-num { font-size: 26px; font-weight: 900; font-family: 'Orbitron'; color: var(--color-cyan); }
-        .voice-btn { background: #2a1a45; border: 1px solid var(--color-cyan); border-radius: 50%; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; font-size: 16px; cursor: pointer; transition: 0.2s;}
-        .voice-btn.muted { border-color: var(--color-red); color: var(--color-red); }
+        .last-num-box { background: var(--panel-bg); border: 1px solid var(--glass-border); border-radius: 12px; padding: 10px; display: flex; justify-content: space-between; align-items: center;}
+        .last-num-box h4 { margin: 0; font-size: 10px; color: var(--text-muted); font-weight: 600;}
+        .last-num-box .big-num { font-size: 28px; font-weight: 900; font-family: 'Orbitron', sans-serif; color: var(--color-emerald); }
+        .voice-btn { background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border); border-radius: 50%; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; font-size: 16px; cursor: pointer; transition: 0.2s;}
+        .voice-btn.muted { color: var(--color-red); border-color: rgba(239, 68, 68, 0.3); }
         
-        .recent-vertical { height: 60px; background: var(--panel-bg); border: 1px solid var(--glass-border); border-radius: 10px; padding: 5px; display: flex; flex-direction: column; align-items: center; gap: 4px; overflow-y: auto; }
-        .recent-vertical .r-ball { width: 22px; height: 22px; border-radius: 50%; background: var(--color-cyan); color: #000; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 10px; font-family: 'Orbitron'; flex-shrink: 0; }
+        .recent-vertical { height: 60px; background: var(--panel-bg); border: 1px solid var(--glass-border); border-radius: 12px; padding: 5px; display: flex; flex-direction: column; align-items: center; gap: 4px; overflow-y: auto; }
+        .recent-vertical .r-ball { width: 24px; height: 24px; border-radius: 50%; background: var(--color-gold); color: #000; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 10px; font-family: 'Orbitron', sans-serif; flex-shrink: 0; }
         
         .cards-container { flex: 1; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 10px; }
         .bingo-card-wrapper { min-width: 100%; scroll-snap-align: center; display: flex; flex-direction: column; position: relative;}
-        .almost-badge { position: absolute; top: -5px; right: -5px; background: var(--color-red); color: #fff; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 900; font-family: 'Orbitron'; box-shadow: 0 0 15px var(--color-red); z-index: 10; animation: pulseRed 1s infinite; border: 2px solid #fff; }
-        .card-header { text-align: center; font-family: 'Orbitron'; font-weight: bold; color: var(--color-cyan); margin-bottom: 4px; font-size: 12px;}
-        .bingo-card { background: var(--panel-bg); border: 1px solid var(--glass-border); border-radius: 10px; padding: 6px; display: flex; flex-direction: column; justify-content: center; flex: 1; }
+        .almost-badge { position: absolute; top: -5px; right: -5px; background: var(--color-red); color: #fff; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 900; font-family: 'Orbitron', sans-serif; box-shadow: 0 0 15px rgba(239, 68, 68, 0.5); z-index: 10; animation: pulseRed 1s infinite; border: 2px solid #fff; }
+        .bingo-card { background: var(--panel-bg); border: 1px solid var(--glass-border); border-radius: 12px; padding: 6px; display: flex; flex-direction: column; justify-content: center; flex: 1; }
         .bingo-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; margin-bottom: 2px;}
-        .bingo-cell { background: rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: bold; border-radius: 4px; aspect-ratio: 1; color: var(--text-muted); }
-        .bingo-cell.marked { background: var(--color-cyan); color: #000; }
-        .bingo-cell.free { background: var(--color-gold); color: #000; font-size: 9px;}
+        .bingo-cell { background: rgba(255,255,255,0.03); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; border-radius: 6px; aspect-ratio: 1; color: var(--text-muted); }
+        .bingo-cell.marked { background: var(--color-emerald); color: #fff; }
+        .bingo-cell.free { background: var(--color-gold); color: #000; font-size: 9px; font-weight: bold;}
 
-        .late-joiner-box { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; background: rgba(0,0,0,0.3); border-radius: 10px; border: 2px dashed var(--glass-border); padding: 20px; text-align: center; }
-        .late-joiner-box h3 { color: var(--color-cyan); margin: 0 0 10px 0; font-size: 14px; }
+        .late-joiner-box { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; background: rgba(0,0,0,0.3); border-radius: 12px; border: 2px dashed var(--glass-border); padding: 20px; text-align: center; }
+        .late-joiner-box h3 { color: var(--color-gold); margin: 0 0 10px 0; font-size: 14px; font-family: 'Orbitron', sans-serif;}
         .late-joiner-box p { color: var(--text-muted); font-size: 12px; margin: 0; }
 
-        #winner-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(10, 9, 20, 0.95); z-index: 3000; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; text-align: center; backdrop-filter: blur(5px);}
-        .winner-title { color: var(--color-gold); font-size: 35px; margin: 0; font-family: 'Orbitron'; text-shadow: 0 0 15px var(--color-gold);}
-        .winning-card-container { background: var(--panel-bg); border: 2px solid var(--color-gold); border-radius: 12px; padding: 10px; margin: 15px 0; width: 100%; max-width: 300px; box-shadow: 0 0 20px rgba(251, 192, 45, 0.3);}
+        #winner-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(11, 17, 32, 0.95); z-index: 3000; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; text-align: center; backdrop-filter: blur(10px);}
+        .winner-title { color: var(--color-gold); font-size: 35px; margin: 0; font-family: 'Orbitron', sans-serif; text-shadow: 0 0 20px rgba(245, 158, 11, 0.5);}
+        .winning-card-container { background: var(--panel-bg); border: 2px solid var(--color-gold); border-radius: 16px; padding: 10px; margin: 15px 0; width: 100%; max-width: 300px; box-shadow: 0 0 30px rgba(245, 158, 11, 0.2);}
         .win-card-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 4px;}
-        .win-card-cell { background: rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: bold; border-radius: 4px; aspect-ratio: 1; color: var(--text-muted); }
-        .win-card-cell.highlight { background: var(--color-green); color: #000; box-shadow: 0 0 8px var(--color-green); }
+        .win-card-cell { background: rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; border-radius: 6px; aspect-ratio: 1; color: var(--text-muted); }
+        .win-card-cell.highlight { background: var(--color-emerald); color: #fff; box-shadow: 0 0 10px rgba(16, 185, 129, 0.5); }
         .win-card-cell.free { background: var(--color-gold); color: #000; }
 
         .hidden { display: none !important; }
@@ -287,6 +326,11 @@
                 <span>YOUR RANK</span>
                 <div class="rank-text">BRONZE ⭐</div>
             </div>
+            <!-- Rank Progress Bar -->
+            <div class="rank-progress-container">
+                <div class="rank-bar-bg"><div class="rank-bar-fill"></div></div>
+                <div style="font-size: 10px; color: var(--text-muted); margin-top: 5px; text-align: right;">550 ETB to Silver</div>
+            </div>
         </div>
     </div>
 
@@ -295,7 +339,8 @@
         <div class="profile-header" style="margin-top: 20px;">
             <div class="profile-avatar"><img src="/logo.png" alt="Riva Bingo"></div>
             <div class="profile-name" id="prof-name">Player</div>
-            <div class="profile-phone" id="prof-phone">📱 Loading...</div>
+            <!-- Fixed Phone Number Display -->
+            <div class="profile-phone">📱 <span id="prof-phone">Loading...</span></div>
         </div>
 
         <div class="profile-balance-card">
@@ -325,6 +370,14 @@
             <div class="menu-item"><span>🏆 Achievement Rewards</span> <span>></span></div>
             <div class="menu-item"><span>📅 Weekly Challenges</span> <span>></span></div>
         </div>
+
+        <div class="menu-title">MY ACTIVITY</div>
+        <div class="menu-list">
+            <div class="menu-item"><span>📜 Transaction History</span> <span>></span></div>
+            <div class="menu-item"><span>👥 Leaderboard</span> <span>></span></div>
+            <div class="menu-item"><span>⚙️ Settings</span> <span>></span></div>
+            <div class="menu-item"><span>💬 Help & Support</span> <span>></span></div>
+        </div>
     </div>
 
     <!-- 3. BINGO GAME SCREEN -->
@@ -334,17 +387,17 @@
                 <img src="/logo.png" alt="Riva Bingo">
             </div>
             <div class="top-info-row">
-                <div class="info-box"><h4>STARTS IN</h4><div id="timer-val">40</div></div>
-                <div class="info-box"><h4>BALANCE</h4><div id="game-bal">15 ETB</div></div>
+                <div class="info-box"><h4>STARTS IN</h4><div id="timer-val" class="font-orb">40</div></div>
+                <div class="info-box"><h4>BALANCE</h4><div id="game-bal" class="font-orb">15 ETB</div></div>
             </div>
             
             <div class="stats-row">
-                <div class="stat-box">Players: <span id="sel-players">0</span></div>
-                <div class="stat-box">Derash: <span id="sel-prize">0</span> ETB</div>
+                <div class="stat-box">Players: <span id="sel-players" class="font-orb">0</span></div>
+                <div class="stat-box">Derash: <span id="sel-prize" class="font-orb">0</span> ETB</div>
             </div>
 
             <div class="stake-info">
-                <span>Stake: 10 ETB</span>
+                <span>Stake: <span class="font-orb" style="color:var(--color-gold);">10 ETB</span></span>
                 <span>Select Cards (1-500)</span>
             </div>
             <div class="card-grid" id="card-grid"></div>
@@ -353,7 +406,7 @@
         <div id="view-room" class="game-room hidden">
             <div class="room-top-header">
                 <div>STAKE<span>10 ETB</span></div>
-                <div>STATUS<span id="room-status">Waiting</span></div>
+                <div>STATUS<span id="room-status">WAITING</span></div>
                 <div>PLAYERS<span id="room-players">0</span></div>
                 <div>DERASH<span id="room-prize">0</span></div>
             </div>
@@ -396,14 +449,25 @@
             <!-- Deposit Form -->
             <div id="form-deposit" class="form-container">
                 <div class="method-options">
-                    <div class="method-btn active" onclick="selectMethod('deposit', 'Telebirr', this)"><img src="/telebirr.png" style="height:16px;"><br>Telebirr</div>
-                    <div class="method-btn" onclick="selectMethod('deposit', 'CBE Birr', this)"><img src="/cbe.png" style="height:16px;"><br>CBE</div>
+                    <div class="method-btn active" onclick="selectMethod('deposit', 'Telebirr', this)">Telebirr</div>
+                    <div class="method-btn" onclick="selectMethod('deposit', 'CBE Birr', this)">CBE</div>
                 </div>
-                <div class="info-box-dep"><span>Send to: <b id="dep-acc-num">...</b></span><button class="copy-btn" onclick="copyAccount()">Copy</button></div>
+                
+                <!-- Bank Card Look -->
+                <div class="bank-card">
+                    <div class="bank-info">
+                        <span>Send to Account</span>
+                        <b id="dep-acc-num">...</b>
+                    </div>
+                    <button class="copy-btn" onclick="copyAccount()">Copy</button>
+                </div>
                 
                 <div class="input-group">
                     <label>Amount (ETB) <span>Min: 30 | Max: 10,000</span></label>
-                    <input type="number" id="deposit-amount" placeholder="30">
+                    <div class="input-wrapper">
+                        <span class="input-icon">💰</span>
+                        <input type="number" id="deposit-amount" placeholder="Enter amount">
+                    </div>
                 </div>
                 <div class="quick-amounts">
                     <button class="quick-btn" onclick="setAmount('deposit-amount', 50)">50</button>
@@ -413,8 +477,14 @@
                     <button class="quick-btn" onclick="setAmount('deposit-amount', 1000)">1000</button>
                 </div>
                 
-                <div class="input-group"><label>TXN ID / SMS</label><textarea id="deposit-txn" rows="2" placeholder="Paste TXN here..."></textarea></div>
-                <button class="submit-btn" onclick="submitDeposit()">Verify & Deposit</button>
+                <div class="input-group">
+                    <label>TXN ID / SMS</label>
+                    <div class="input-wrapper">
+                        <span class="input-icon">🧾</span>
+                        <textarea id="deposit-txn" rows="1" placeholder="Paste TXN here..."></textarea>
+                    </div>
+                </div>
+                <button class="submit-btn deposit" onclick="submitDeposit()">Verify & Deposit</button>
             </div>
 
             <!-- Withdraw Form -->
@@ -423,19 +493,38 @@
                     <div class="method-btn active" onclick="selectMethod('withdraw', 'Telebirr', this)">Telebirr</div>
                     <div class="method-btn" onclick="selectMethod('withdraw', 'CBE Birr', this)">CBE Birr</div>
                 </div>
-                <div class="input-group"><label>Account Name</label><input type="text" id="withdraw-name" placeholder="Abebe Kebede"></div>
-                <div class="input-group"><label>Account Number</label><input type="text" id="withdraw-account" placeholder="0912..."></div>
+                
+                <div class="input-group">
+                    <label>Account Name</label>
+                    <div class="input-wrapper">
+                        <span class="input-icon">👤</span>
+                        <input type="text" id="withdraw-name" placeholder="Abebe Kebede">
+                    </div>
+                </div>
+                
+                <div class="input-group">
+                    <label>Account Number</label>
+                    <div class="input-wrapper">
+                        <span class="input-icon">🏦</span>
+                        <input type="text" id="withdraw-account" placeholder="0912...">
+                    </div>
+                </div>
+
                 <div class="input-group">
                     <label>Amount (ETB) <span>Min: 30 | Max: 10,000</span></label>
-                    <input type="number" id="withdraw-amount" placeholder="30">
+                    <div class="input-wrapper">
+                        <span class="input-icon">💰</span>
+                        <input type="number" id="withdraw-amount" placeholder="Enter amount">
+                    </div>
                 </div>
+                
                 <div class="quick-amounts">
                     <button class="quick-btn" onclick="setAmount('withdraw-amount', 50)">50</button>
                     <button class="quick-btn" onclick="setAmount('withdraw-amount', 100)">100</button>
                     <button class="quick-btn" onclick="setAmount('withdraw-amount', 200)">200</button>
                     <button class="quick-btn" onclick="setAmount('withdraw-amount', 500)">500</button>
                 </div>
-                <button class="submit-btn" style="background:var(--color-red);" onclick="submitWithdraw()">Request Withdraw</button>
+                <button class="submit-btn withdraw" onclick="submitWithdraw()">Request Withdraw</button>
             </div>
         </div>
     </div>
@@ -443,11 +532,11 @@
     <!-- WINNER OVERLAY -->
     <div id="winner-overlay" class="hidden">
         <h1 class="winner-title">BINGO! 🏆</h1>
-        <div style="color:var(--text-muted); margin:10px 0; font-size:14px;">Winning number <b id="win-num" style="color:var(--color-cyan);"></b></div>
-        <div style="font-size: 18px; font-weight: bold; margin-bottom: 10px; color:var(--color-cyan);"><span id="win-name"></span></div>
+        <div style="color:var(--text-muted); margin:10px 0; font-size:14px; font-weight:600;">Winning number <b id="win-num" style="color:var(--color-emerald); font-family:'Orbitron';"></b></div>
+        <div style="font-size: 20px; font-weight: 700; margin-bottom: 10px; color:#fff;"><span id="win-name"></span></div>
         <div class="winning-card-container" id="winning-card-display"></div>
-        <div style="color:var(--color-gold); font-weight:bold; font-size: 18px; margin-bottom: 15px;">Prize: <span id="win-prize">0</span> ETB</div>
-        <div style="color:var(--text-muted); font-weight:bold; font-size:16px;">Next round in <span id="countdown">5</span>s</div>
+        <div style="color:var(--color-gold); font-weight:bold; font-size: 20px; margin-bottom: 15px; font-family:'Orbitron';">Prize: <span id="win-prize">0</span> ETB</div>
+        <div style="color:var(--text-muted); font-weight:600; font-size:16px;">Next round in <span id="countdown" class="font-orb" style="color:var(--color-emerald);">5</span>s</div>
     </div>
 
     <script>
@@ -551,7 +640,7 @@
             document.getElementById('game-bal').innerText = `${myPlayBal} ETB`;
             updateHomeBalance();
             document.getElementById('prof-name').innerText = userName;
-            if(data.phone) document.getElementById('prof-phone').innerText = `📱 ${data.phone}`;
+            if(data.phone) document.getElementById('prof-phone').innerText = data.phone;
         });
 
         socket.on('balance_update', (data) => {
@@ -567,7 +656,6 @@
         socket.on('success_msg', (msg) => alert(msg));
         socket.on('error_msg', (msg) => alert(msg));
 
-        // MODAL LOGIC
         function openModal(type) {
             const modal = document.getElementById('transaction-modal');
             const depForm = document.getElementById('form-deposit');
@@ -580,12 +668,12 @@
                 depForm.classList.add('active');
                 withForm.classList.remove('active');
                 title.innerText = 'Deposit';
-                title.style.color = 'var(--color-cyan)';
+                title.style.color = 'var(--color-emerald)';
             } else {
                 withForm.classList.add('active');
                 depForm.classList.remove('active');
                 title.innerText = 'Withdraw';
-                title.style.color = 'var(--color-red)';
+                title.style.color = '#F87171';
             }
         }
 
@@ -688,13 +776,13 @@
 
         socket.on('timer_update', (time) => {
             document.getElementById('timer-val').innerText = time;
-            document.getElementById('timer-val').style.color = (time <= 5) ? 'var(--color-red)' : 'var(--color-cyan)';
+            document.getElementById('timer-val').style.color = (time <= 5) ? 'var(--color-red)' : 'var(--color-gold)';
         });
 
         socket.on('status_update', (status) => {
             socket.isGameRunning = (status === 'playing');
             document.getElementById('room-status').innerText = status.toUpperCase();
-            document.getElementById('room-status').style.color = (status === 'playing') ? 'var(--color-green)' : 'var(--color-gold)';
+            document.getElementById('room-status').style.color = (status === 'playing') ? 'var(--color-emerald)' : 'var(--color-gold)';
             
             if(status === 'playing') {
                 document.getElementById('view-selection').classList.add('hidden');
@@ -719,7 +807,7 @@
                 <div class="late-joiner-box">
                     <h3>Wait for next round!</h3>
                     <p>Select card in next round</p>
-                    <p style="margin-top:5px; font-size:14px; color:var(--color-gold);">ካርዶን በሚቀጥለው ዙር ይምረጡ</p>
+                    <p style="margin-top:5px; font-size:14px; color:var(--color-gold); font-weight:bold;">ካርዶን በሚቀጥለው ዙር ይምረጡ</p>
                 </div>
             `;
         });
