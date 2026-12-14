@@ -408,7 +408,12 @@
                 <div class="stat-box">Derash: <span id="sel-prize" class="font-orb">0</span> ETB</div>
             </div>
 
-            <div class="stake-info">
+            <div id="selection-playing-area" class="hidden" style="margin: 15px 0;">
+                <div class="stat-box" style="margin-bottom: 12px; font-size: 14px;">STATUS: <span id="sel-status" class="font-orb" style="color: var(--color-emerald);">PLAYING</span></div>
+                <button class="submit-btn deposit" onclick="watchGame()">👀 Watch the Game</button>
+            </div>
+
+            <div id="stake-info" class="stake-info">
                 <span>Stake: <span class="font-orb" style="color:var(--color-gold);">10 ETB</span></span>
                 <span>Select Cards (1-500)</span>
             </div>
@@ -585,6 +590,7 @@
         let isBalHidden = false;
         let isLateJoiner = false;
         let currentCardIndex = 0;
+        let isWatching = false;
 
         const savedCards = localStorage.getItem('riva_myCards');
         const savedCardIds = localStorage.getItem('riva_cardIds');
@@ -680,10 +686,17 @@
             unlockAudio();
             triggerHaptic('medium');
             switchTab('game');
+            // If game already running with no cards, show selection playing
+            if (socket.isGameRunning && myCards.length === 0) {
+                showSelectionPlaying();
+            } else if (socket.isGameRunning && myCards.length > 0) {
+                showRoomView();
+            }
         }
 
         function leaveRoom() {
             triggerHaptic('light');
+            isWatching = false;
             switchTab('home');
         }
 
@@ -903,6 +916,39 @@
             numGrid.appendChild(cell);
         }
 
+        function markGridFromCalled() {
+            document.querySelectorAll('.num-cell').forEach(c => c.classList.remove('called'));
+            calledNumbersList.forEach(n => {
+                const cell = document.getElementById(`grid-${n}`);
+                if(cell) cell.classList.add('called');
+            });
+            document.getElementById('called-count').innerText = `${calledNumbersList.length}/75`;
+            if (calledNumbersList.length > 0) {
+                document.getElementById('last-num').innerText = calledNumbersList[calledNumbersList.length - 1];
+            }
+            const recentContainer = document.getElementById('recent-vertical');
+            recentContainer.innerHTML = '';
+            [...calledNumbersList].reverse().slice(0, 12).forEach(n => {
+                const ball = document.createElement('div'); ball.className = 'r-ball'; ball.innerText = n;
+                recentContainer.appendChild(ball);
+            });
+            // mark card cells if any
+            myCards.forEach((card, idx) => {
+                for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
+                    const val = card[r][c];
+                    if (val !== 'FREE' && calledNumbersList.includes(val)) {
+                        const cell = document.getElementById(`c${idx}-cell-${val}`);
+                        if(cell) cell.classList.add('marked');
+                    }
+                }
+            });
+        }
+
+        socket.on('sync_called_numbers', (nums) => {
+            calledNumbersList = nums || [];
+            markGridFromCalled();
+        });
+
         socket.on('room_stats', (stats) => {
             document.getElementById('sel-players').innerText = stats.players;
             document.getElementById('sel-prize').innerText = stats.prize;
@@ -922,6 +968,43 @@
             document.getElementById('timer-val').style.color = (time <= 5) ? 'var(--color-red)' : 'var(--color-gold)';
         });
 
+        function showRoomView() {
+            document.getElementById('view-selection').classList.add('hidden');
+            document.getElementById('view-room').classList.remove('hidden');
+        }
+
+        function showSelectionPlaying() {
+            document.getElementById('view-selection').classList.remove('hidden');
+            document.getElementById('view-room').classList.add('hidden');
+            document.getElementById('card-grid').classList.add('hidden');
+            document.getElementById('stake-info').classList.add('hidden');
+            document.getElementById('selection-playing-area').classList.remove('hidden');
+            document.getElementById('sel-status').innerText = 'PLAYING';
+        }
+
+        function showSelectionWaiting() {
+            document.getElementById('view-selection').classList.remove('hidden');
+            document.getElementById('view-room').classList.add('hidden');
+            document.getElementById('card-grid').classList.remove('hidden');
+            document.getElementById('stake-info').classList.remove('hidden');
+            document.getElementById('selection-playing-area').classList.add('hidden');
+        }
+
+        function watchGame() {
+            isWatching = true;
+            triggerHaptic('light');
+            showRoomView();
+            const container = document.getElementById('my-cards-container');
+            container.innerHTML = `
+                <div class="late-joiner-box">
+                    <h3>Watching Game</h3>
+                    <p>Select card in next round</p>
+                    <p style="margin-top:5px; font-size:14px; color:var(--color-gold); font-weight:bold;">ካርዶን በሚቀጥለው ዙር ይምረጡ</p>
+                </div>
+            `;
+            markGridFromCalled();
+        }
+
         socket.on('status_update', (status) => {
             socket.isGameRunning = (status === 'playing');
             document.getElementById('room-status').innerText = status.toUpperCase();
@@ -929,17 +1012,20 @@
             
             if(status === 'playing') {
                 triggerHaptic('medium');
-                document.getElementById('view-selection').classList.add('hidden');
-                document.getElementById('view-room').classList.remove('hidden');
+                if (myCards.length > 0) {
+                    showRoomView();
+                } else {
+                    showSelectionPlaying();
+                }
             } else {
-                document.getElementById('view-selection').classList.remove('hidden');
-                document.getElementById('view-room').classList.add('hidden');
+                showSelectionWaiting();
                 document.querySelectorAll('.select-btn').forEach(b => b.classList.remove('selected', 'taken'));
                 selectedCardIds = [];
                 myCards = [];
                 myCardIds = [];
                 calledNumbersList = [];
                 currentCardIndex = 0;
+                isWatching = false;
 
                 localStorage.removeItem('riva_myCards');
                 localStorage.removeItem('riva_cardIds');
@@ -961,14 +1047,17 @@
 
         socket.on('late_joiner', () => {
             isLateJoiner = true;
-            const container = document.getElementById('my-cards-container');
-            container.innerHTML = `
-                <div class="late-joiner-box">
-                    <h3>Wait for next round!</h3>
-                    <p>Select card in next round</p>
-                    <p style="margin-top:5px; font-size:14px; color:var(--color-gold); font-weight:bold;">ካርዶን በሚቀጥለው ዙር ይምረጡ</p>
-                </div>
-            `;
+            // If already in room without cards, show message
+            if (!document.getElementById('view-room').classList.contains('hidden')) {
+                const container = document.getElementById('my-cards-container');
+                container.innerHTML = `
+                    <div class="late-joiner-box">
+                        <h3>Wait for next round!</h3>
+                        <p>Select card in next round</p>
+                        <p style="margin-top:5px; font-size:14px; color:var(--color-gold); font-weight:bold;">ካርዶን በሚቀጥለው ዙር ይምረጡ</p>
+                    </div>
+                `;
+            }
         });
 
         socket.on('your_cards', (data) => {
