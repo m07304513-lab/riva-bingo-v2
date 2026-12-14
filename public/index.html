@@ -135,7 +135,7 @@
         .menu-item:last-child { border-bottom: none; }
         .menu-title { color: var(--color-gold); font-family: 'Orbitron', sans-serif; margin-bottom: 8px; font-size: 12px; letter-spacing: 1px;}
 
-        /* MODAL (Bottom Sheet) */
+        /* MODAL */
         .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); z-index: 2000; display: none; align-items: flex-end; opacity: 0; transition: opacity 0.3s ease; }
         .modal-overlay.active { display: flex; opacity: 1; }
         
@@ -200,7 +200,6 @@
         
         .game-room { display: flex; flex-direction: column; gap: 8px; height: calc(100vh - 100px); }
         
-        /* 🟢 HAAROMSAME: Room Top Header (Exit button waliin) */
         .room-top-header { display: flex; justify-content: space-between; align-items: center; background: var(--panel-bg); padding: 8px 10px; border-radius: 12px; border: 1px solid var(--glass-border); font-size: 10px; color: var(--text-muted); font-weight: 600; text-align: center;}
         .room-top-header div { display: flex; flex-direction: column; gap: 2px; flex: 1;}
         .room-top-header span { color: var(--color-emerald); font-family: 'Orbitron', sans-serif; font-size: 12px;}
@@ -208,7 +207,6 @@
 
         .room-content { display: flex; gap: 8px; flex: 1; overflow: hidden; }
         
-        /* 🟢 HAAROMSAME: Grid B-I-N-G-O Column-wise (1–15, 16–30...) */
         .left-panel { flex: 1; display: flex; flex-direction: column; background: var(--panel-bg); border: 1px solid var(--glass-border); border-radius: 12px; padding: 8px; }
         .letters-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 8px; text-align: center; font-weight: 900; font-size: 16px; font-family: 'Orbitron', sans-serif; color: var(--color-gold);}
         .number-grid { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(15, 1fr); grid-auto-flow: column; gap: 3px; overflow-y: auto;}
@@ -221,17 +219,14 @@
         .last-num-box h4 { margin: 0; font-size: 10px; color: var(--text-muted); font-weight: 600;}
         .last-num-box .big-num { font-size: 28px; font-weight: 900; font-family: 'Orbitron', sans-serif; color: var(--color-emerald); }
         
-        /* 🟢 HAAROMSAME: Voice button ifa ta'e */
         .voice-btn { background: rgba(255,255,255,0.05); border: 2px solid var(--color-emerald); color: var(--color-emerald); border-radius: 50%; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; font-size: 16px; cursor: pointer; transition: 0.2s;}
         .voice-btn.muted { border-color: var(--color-red); color: var(--color-red); background: rgba(239,68,68,0.1); }
 
-        /* 🟢 HAAROMSAME: Recent numbers horizontal (tartii) + Called count */
         .recent-wrap { background: var(--panel-bg); border: 1px solid var(--glass-border); border-radius: 12px; padding: 6px 8px; }
         .called-info { font-size: 10px; color: var(--text-muted); font-weight: 600; margin-bottom: 4px; display: flex; justify-content: space-between;}
         .recent-vertical { height: 28px; display: flex; flex-direction: row; align-items: center; gap: 6px; overflow-x: auto; }
         .recent-vertical .r-ball { width: 24px; height: 24px; border-radius: 50%; background: var(--color-gold); color: #000; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 10px; font-family: 'Orbitron', sans-serif; flex-shrink: 0; }
 
-        /* 🟢 HAAROMSAME: Card Navigation + Bigger Card */
         .card-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; font-size: 11px; color: var(--text-muted); font-weight: 600;}
         .card-nav button { background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border); color: #fff; padding: 4px 10px; border-radius: 6px; font-size: 11px; cursor: pointer;}
         .cards-container { flex: 1; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 10px; align-items: center;}
@@ -257,6 +252,13 @@
         .win-card-cell { background: rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; border-radius: 6px; aspect-ratio: 1; color: var(--text-muted); }
         .win-card-cell.highlight { background: var(--color-emerald); color: #fff; box-shadow: 0 0 10px rgba(16, 185, 129, 0.5); }
         .win-card-cell.free { background: var(--color-gold); color: #000; }
+        .win-card-cell.win-line {
+            background: var(--color-cyan);
+            color: #000;
+            border: 1px solid #fff;
+            box-shadow: 0 0 12px var(--color-cyan);
+            z-index: 2;
+        }
 
         /* TOAST NOTIFICATIONS */
         #toast-container { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 9999; display: flex; flex-direction: column; gap: 10px; pointer-events: none; width: 90%; max-width: 350px;}
@@ -414,7 +416,6 @@
         </div>
 
         <div id="view-room" class="game-room hidden">
-            <!-- 🟢 HAAROMSAME: Exit button + Cards count -->
             <div class="room-top-header">
                 <div>STAKE<span>10 ETB</span></div>
                 <div>STATUS<span id="room-status">WAITING</span></div>
@@ -434,12 +435,10 @@
                         <div class="big-num" id="last-num">-</div>
                         <div class="voice-btn" id="voice-toggle" onclick="toggleVoice()">🔊</div>
                     </div>
-                    <!-- 🟢 HAAROMSAME: Recent horizontal + Called count -->
                     <div class="recent-wrap">
                         <div class="called-info"><span>Recent Numbers</span><span>Called: <b id="called-count">0/75</b></span></div>
                         <div class="recent-vertical" id="recent-vertical"></div>
                     </div>
-                    <!-- 🟢 HAAROMSAME: Card navigation -->
                     <div class="card-nav" id="card-nav" style="display:none;">
                         <button onclick="prevCard()">◀ Prev</button>
                         <span id="card-counter">Card 1 / 1</span>
@@ -555,10 +554,13 @@
     <div id="winner-overlay" class="hidden">
         <h1 class="winner-title">BINGO! 🏆</h1>
         <div style="color:var(--text-muted); margin:10px 0; font-size:14px; font-weight:600;">Winning number <b id="win-num" style="color:var(--color-emerald); font-family:'Orbitron';"></b></div>
-        <div style="font-size: 20px; font-weight: 700; margin-bottom: 10px; color:#fff;"><span id="win-name"></span></div>
+        <div style="font-size: 20px; font-weight: 700; margin-bottom: 4px; color:#fff;"><span id="win-name"></span></div>
+        <div style="font-size: 13px; color:var(--color-gold); font-weight: 600; margin-bottom: 6px;">
+            <span id="win-card-id"></span> • <span id="win-pattern"></span>
+        </div>
         <div class="winning-card-container" id="winning-card-display"></div>
         <div style="color:var(--color-gold); font-weight:bold; font-size: 20px; margin-bottom: 15px; font-family:'Orbitron';">Prize: <span id="win-prize">0</span> ETB</div>
-        <div style="color:var(--text-muted); font-weight:600; font-size:16px;">Next round in <span id="countdown" class="font-orb" style="color:var(--color-emerald);">5</span>s</div>
+        <div style="color:var(--text-muted); font-weight:600; font-size:16px;">Next round in <span id="countdown" class="font-orb" style="color:var(--color-emerald);">15</span>s</div>
     </div>
 
     <script>
@@ -566,7 +568,6 @@
         tg.expand(); 
         const socket = io();
         
-        // 🟢 HAAROMSAME (1ffaa): Fallback "123" haqameera
         const userId = tg.initDataUnsafe?.user?.id?.toString();
         let userName = tg.initDataUnsafe?.user?.first_name || "Player";
 
@@ -705,7 +706,7 @@
             document.getElementById('prof-main-bal').innerText = `${myMainBal} ETB`;
             document.getElementById('prof-play-bal').innerText = `${myPlayBal} ETB`;
             document.getElementById('prof-total-bal').innerText = `${myMainBal + myPlayBal} ETB`;
-            document.getElementById('game-bal').innerText = `${myPlayBal} ETB`;
+            document.getElementById('game-bal').innerText = `${myMainBal + myPlayBal} ETB`;
             updateHomeBalance();
             document.getElementById('prof-name').innerText = userName;
             if(data.phone) document.getElementById('prof-phone').innerText = data.phone;
@@ -716,7 +717,7 @@
             document.getElementById('prof-main-bal').innerText = `${myMainBal} ETB`;
             document.getElementById('prof-play-bal').innerText = `${myPlayBal} ETB`;
             document.getElementById('prof-total-bal').innerText = `${myMainBal + myPlayBal} ETB`;
-            document.getElementById('game-bal').innerText = `${myPlayBal} ETB`;
+            document.getElementById('game-bal').innerText = `${myMainBal + myPlayBal} ETB`;
             updateHomeBalance();
         });
 
@@ -896,7 +897,6 @@
             cardGrid.appendChild(btn);
         }
 
-        // 🟢 HAAROMSAME: 1–75 Grid B-I-N-G-O column-wise
         const numGrid = document.getElementById('number-grid');
         for(let i=1; i<=75; i++) {
             let cell = document.createElement('div'); cell.className = 'num-cell'; cell.id = `grid-${i}`; cell.innerText = i;
@@ -936,15 +936,26 @@
                 document.getElementById('view-room').classList.add('hidden');
                 document.querySelectorAll('.select-btn').forEach(b => b.classList.remove('selected', 'taken'));
                 selectedCardIds = [];
+                myCards = [];
+                myCardIds = [];
+                calledNumbersList = [];
+                currentCardIndex = 0;
+
                 localStorage.removeItem('riva_myCards');
                 localStorage.removeItem('riva_cardIds');
+
                 document.getElementById('my-cards-container').innerHTML = '';
                 document.getElementById('recent-vertical').innerHTML = '';
                 document.getElementById('called-count').innerText = '0/75';
                 document.getElementById('last-num').innerText = '-';
+                document.getElementById('timer-val').innerText = '40';
+                document.getElementById('card-nav').style.display = 'none';
+
                 document.querySelectorAll('.num-cell').forEach(c => c.classList.remove('called'));
                 isLateJoiner = false;
-                calledNumbersList = [];
+
+                socket.emit('get_user_data', userId);
+                socket.emit('get_menu_items');
             }
         });
 
@@ -960,7 +971,6 @@
             `;
         });
 
-        // 🟢 HAAROMSAME: Card header #ID + Navigation
         socket.on('your_cards', (data) => {
             myCards = data.cards; myCardIds = data.cardIds;
             localStorage.setItem('riva_myCards', JSON.stringify(myCards));
@@ -1061,11 +1071,24 @@
             const sfxWin = document.getElementById('sfx-win');
             if(isAudioUnlocked) { sfxWin.currentTime = 0; sfxWin.play().catch(e=>{}); }
             confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
-            
+
+            const isMe = (data.winnerId && userId && data.winnerId.toString() === userId.toString());
+            let displayName = data.name || 'Player';
+            if (!isMe && displayName.length > 3) {
+                displayName = displayName.slice(0, 2) + '**' + displayName.slice(-2);
+            }
+
             document.getElementById('winner-overlay').classList.remove('hidden');
             document.getElementById('win-num').innerText = data.winningNumber;
-            document.getElementById('win-name').innerText = data.name;
+            document.getElementById('win-name').innerText = isMe ? `${displayName} (YOU 🎉)` : displayName;
             document.getElementById('win-prize').innerText = data.prize;
+
+            let cardText = data.cardId ? `Card #${data.cardId}` : 'Winning Card';
+            if (data.totalCardsOfWinner && data.totalCardsOfWinner > 1) {
+                cardText += ` (out of ${data.totalCardsOfWinner})`;
+            }
+            document.getElementById('win-card-id').innerText = cardText;
+            document.getElementById('win-pattern').innerText = data.winningPattern || 'Bingo';
 
             const winCardContainer = document.getElementById('winning-card-display');
             winCardContainer.innerHTML = '';
@@ -1075,10 +1098,16 @@
                     for(let c=0; c<5; c++) {
                         const cell = document.createElement('div'); cell.className = 'win-card-cell';
                         const val = data.winningCard[r][c];
-                        if (val === 'FREE') { cell.classList.add('free'); cell.innerText = 'FREE'; } 
-                        else {
+                        const isWinCoord = data.winningCoords && data.winningCoords.some(([wr,wc]) => wr === r && wc === c);
+
+                        if (val === 'FREE') {
+                            cell.classList.add('free');
+                            cell.innerText = 'FREE';
+                            if (isWinCoord) cell.classList.add('win-line');
+                        } else {
                             cell.innerText = val;
-                            if(calledNumbersList.includes(val)) { cell.classList.add('highlight'); }
+                            if(calledNumbersList.includes(val)) cell.classList.add('highlight');
+                            if (isWinCoord) cell.classList.add('win-line');
                         }
                         rowDiv.appendChild(cell);
                     }
@@ -1086,10 +1115,15 @@
                 }
             }
 
-            let count = 5;
+            let count = 15;
+            document.getElementById('countdown').innerText = count;
             const timer = setInterval(() => {
-                count--; document.getElementById('countdown').innerText = count;
-                if(count <= 0) { clearInterval(timer); document.getElementById('winner-overlay').classList.add('hidden'); }
+                count--;
+                document.getElementById('countdown').innerText = count;
+                if(count <= 0) {
+                    clearInterval(timer);
+                    document.getElementById('winner-overlay').classList.add('hidden');
+                }
             }, 1000);
         });
     </script>
