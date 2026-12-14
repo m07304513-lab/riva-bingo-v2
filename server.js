@@ -142,13 +142,13 @@ bot.on('contact', async (ctx) => {
     await showMainMenu(ctx, successMsg);
 });
 
+// 🟢 HAAROMSAME: Button OPEN RIVA BINGO keyboard jalaa haqameera (1ffaa)
 async function showMainMenu(ctx, customText = null) {
     const admin = await checkAdmin(ctx.from.id);
     let keyboard = [
         [{ text: '🎮 Play / ጨዋታ' }, { text: '💰 Deposit / ገንዘብ ማስገባት' }],
         [{ text: '📊 Balance / ቀሪ ሂሳብ' }, { text: '💸 Withdraw / ገንዘብ ማውጣት' }],
-        [{ text: '❓ Help / እርዳታ' }, { text: '📢 Channel / ቻናል' }],
-        [Markup.button.webApp('🚀 OPEN RIVA BINGO', WEB_APP_URL)]
+        [{ text: '❓ Help / እርዳታ' }, { text: '📢 Channel / ቻናል' }]
     ];
     if (admin) {
         keyboard.push([Markup.button.webApp('👨‍💻 Admin Panel', `${WEB_APP_URL}/admin.html?id=${ctx.from.id}`)]);
@@ -212,7 +212,16 @@ function generateBingoCard() {
     card[2][2] = "FREE"; let f=[]; for(let r=0;r<5;r++) f.push([card[0][r],card[1][r],card[2][r],card[3][r],card[4][r]]);
     return f;
 }
-function updateRoomStats() { io.emit('room_stats', { players: roomState.players, prize: Math.floor(roomState.globalSelectedCards.length * 10 * 0.85) }); }
+
+// 🟢 HAAROMSAME: cards count dabala'eera (2ffaa)
+function updateRoomStats() { 
+    io.emit('room_stats', { 
+        players: roomState.players, 
+        cards: roomState.globalSelectedCards.length,
+        prize: Math.floor(roomState.globalSelectedCards.length * 10 * 0.85) 
+    }); 
+}
+
 function checkTimer() {
     if (roomState.globalSelectedCards.length >= 3 && !roomState.isGameRunning && !timerInterval) {
         roomState.timer = 40; io.emit('timer_update', roomState.timer);
@@ -224,6 +233,7 @@ function checkTimer() {
         clearInterval(timerInterval); timerInterval = null; roomState.timer = 40; io.emit('timer_update', roomState.timer);
     }
 }
+
 function getMissingCount(card, called) {
     let minM = 99;
     for(let r=0;r<5;r++){let m=0;for(let c=0;c<5;c++)if(card[r][c]!=='FREE'&&!called.includes(card[r][c]))m++;if(m<minM)minM=m;}
@@ -242,7 +252,6 @@ function startGameRound() {
         if (roomState.calledNumbers.length >= 75) {
             clearInterval(gameInterval); gameInterval = null; roomState.isGameRunning = false; io.emit('status_update', 'waiting');
             
-            // No winner: refund all stakes
             for (const [cardId, ded] of cardDeductions.entries()) {
                 if (ded.userId) {
                     const u = await User.findOne({ telegramId: ded.userId });
@@ -267,10 +276,16 @@ function startGameRound() {
                         roundEnded = true;
                         const prize = Math.floor(roomState.globalSelectedCards.length * 10 * 0.85);
                         if(s.userId) { User.findOne({ telegramId: s.userId }).then(user => { if(user) { user.mainBalance += prize; user.save(); } }); }
-                        io.emit('winner_announced', { name: s.userName || 'Player', prize: prize, winningCard: card, winningNumber: num });
+                        io.emit('winner_announced', { name: s.userName || 'Player', prize: prize, winningCard: card, winningNumber: num, cardId: s.myCardIds ? s.myCardIds[index] : null });
                         clearInterval(gameInterval); gameInterval = null; roomState.isGameRunning = false;
                         cardDeductions.clear();
-                        setTimeout(() => { io.emit('status_update', 'waiting'); roomState.globalSelectedCards = []; io.emit('update_global_cards', roomState.globalSelectedCards); updateRoomStats(); checkTimer(); }, 5000);
+                        setTimeout(() => { 
+                            io.emit('status_update', 'waiting'); 
+                            roomState.globalSelectedCards = []; 
+                            io.emit('update_global_cards', roomState.globalSelectedCards); 
+                            updateRoomStats(); 
+                            checkTimer(); 
+                        }, 5000);
                         break;
                     } else if (missing <= 3 && missing > 0) {
                         s.emit('almost_bingo', { index: index, missing: missing });
@@ -347,7 +362,8 @@ io.on('connection', (socket) => {
 
         if (allSelected && allSelected.length > 0) {
             let c = []; for(let i=0; i<allSelected.length; i++) c.push(generateBingoCard());
-            socket.myCards = c; socket.emit('your_cards', { cards: c, cardIds: allSelected });
+            socket.myCards = c; socket.myCardIds = allSelected;
+            socket.emit('your_cards', { cards: c, cardIds: allSelected });
         }
     });
 
@@ -371,9 +387,11 @@ io.on('connection', (socket) => {
         updateRoomStats(); checkTimer();
         if (allSelected && allSelected.length > 0) {
             let c = []; for(let i=0; i<allSelected.length; i++) c.push(generateBingoCard());
-            socket.myCards = c; socket.emit('your_cards', { cards: c, cardIds: allSelected });
+            socket.myCards = c; socket.myCardIds = allSelected;
+            socket.emit('your_cards', { cards: c, cardIds: allSelected });
         } else {
-            socket.myCards = []; socket.emit('clear_cards');
+            socket.myCards = []; socket.myCardIds = [];
+            socket.emit('clear_cards');
         }
     });
 
