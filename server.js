@@ -32,7 +32,11 @@ app.get('/api/tts', (req, res) => {
 
 // 🟢 DATABASE
 mongoose.connect(process.env.MONGODB_URI)
-    .then(() => { console.log("📁 MongoDB connect!"); initSuperAdmin(); })
+    .then(() => { 
+        console.log("📁 MongoDB connect!"); 
+        initSuperAdmin(); 
+        initDefaultMenus(); 
+    })
     .catch(err => console.error("DB Error:", err));
 
 const UserSchema = new mongoose.Schema({
@@ -41,7 +45,7 @@ const UserSchema = new mongoose.Schema({
     phone: String,
     mainBalance: { type: Number, default: 0 },
     playBalance: { type: Number, default: 15 },
-    isBanned: { type: Boolean, default: false }, // HAARAA
+    isBanned: { type: Boolean, default: false },
     lastClaim: { type: Date, default: null }
 });
 const User = mongoose.model('User', UserSchema);
@@ -89,6 +93,22 @@ async function initSuperAdmin() {
         console.log("👑 Super Admin initialized.");
     } else {
         existing.role = 'super_admin'; existing.isActive = true; await existing.save();
+    }
+}
+
+async function initDefaultMenus() {
+    const count = await MenuItem.countDocuments();
+    if (count === 0) {
+        await MenuItem.insertMany([
+            { title: 'Daily Login Bonus', subtitle: 'Claim your +50 ETB', icon: '🎁', section: 'bonus', action: 'daily_bonus', isActive: true, order: 1 },
+            { title: 'Achievement Rewards', subtitle: 'Complete tasks to earn', icon: '🏆', section: 'bonus', action: 'achievements', isActive: true, order: 2 },
+            { title: 'Weekly Challenges', subtitle: 'Win big every week', icon: '📅', section: 'bonus', action: 'challenges', isActive: true, order: 3 },
+            { title: 'Transaction History', subtitle: 'View your past transactions', icon: '📜', section: 'activity', action: 'history', isActive: true, order: 4 },
+            { title: 'Leaderboard', subtitle: 'Top players', icon: '👥', section: 'activity', action: 'leaderboard', isActive: true, order: 5 },
+            { title: 'Settings', subtitle: 'App preferences', icon: '⚙️', section: 'activity', action: 'settings', isActive: true, order: 6 },
+            { title: 'Help & Support', subtitle: 'Contact support', icon: '💬', section: 'activity', action: 'help', isActive: true, order: 7 }
+        ]);
+        console.log("📋 Default menus seeded!");
     }
 }
 
@@ -169,7 +189,7 @@ bot.action(/process_(approve|reject)_(.+)/, async (ctx) => {
         if (action === 'approve') {
             if (tx.type === 'deposit') user.mainBalance += tx.amount;
         } else if (action === 'reject') {
-            if (tx.type === 'withdraw') user.mainBalance += tx.amount; // Refund
+            if (tx.type === 'withdraw') user.mainBalance += tx.amount;
         }
         await user.save();
         bot.telegram.sendMessage(tx.userId, action === 'approve' ? "✅ Your request is approved" : "❌ Your request is rejected").catch(()=>{});
@@ -184,6 +204,7 @@ app.use(express.static('public'));
 // 🟢 GAME LOGIC
 let roomState = { players: 0, timer: 40, isGameRunning: false, calledNumbers: [], globalSelectedCards: [] };
 let timerInterval = null; let gameInterval = null;
+const cardDeductions = new Map(); // cardId -> { socketId, userId, playUsed, mainUsed }
 
 function generateBingoCard() {
     const card = []; const cols = [{min:1,max:15},{min:16,max:30},{min:31,max:45},{min:46,max:60},{min:61,max:75}];
@@ -212,31 +233,52 @@ function getMissingCount(card, called) {
     let tm=0;[[0,0],[0,1],[0,2],[0,3],[0,4],[1,0],[2,0],[1,4],[2,4]].forEach(c=>{let v=card[c[0]][c[1]];if(v!=='FREE'&&!called.includes(v))tm++;});if(tm<minM)minM=tm;
     return minM;
 }
+
 function startGameRound() {
     roomState.isGameRunning = true; roomState.calledNumbers = []; io.emit('status_update', 'playing');
+    for (const [id, s] of io.sockets.sockets) { s.selectedCards = []; }
+
     gameInterval = setInterval(async () => {
         if (roomState.calledNumbers.length >= 75) {
             clearInterval(gameInterval); gameInterval = null; roomState.isGameRunning = false; io.emit('status_update', 'waiting');
+            
+            // No winner: refund all stakes
+            for (const [cardId, ded] of cardDeductions.entries()) {
+                if (ded.userId) {
+                    const u = await User.findOne({ telegramId: ded.userId });
+                    if (u) { u.playBalance += ded.playUsed; u.mainBalance += ded.mainUsed; await u.save(); }
+                }
+            }
+            cardDeductions.clear();
+            io.emit('error_msg', 'No winner this round. Stakes refunded.');
             roomState.globalSelectedCards = []; io.emit('update_global_cards', roomState.globalSelectedCards); updateRoomStats(); checkTimer(); return;
         }
         let num; do { num = Math.floor(Math.random() * 75) + 1; } while (roomState.calledNumbers.includes(num));
         roomState.calledNumbers.push(num); io.emit('new_number', num);
-        for (const [socketId, socket] of io.sockets.sockets) {
-            if (socket.myCards) {
-                socket.myCards.forEach((card, index) => {
+
+        let roundEnded = false;
+        for (const [socketId, s] of io.sockets.sockets) {
+            if (roundEnded) break;
+            if (s.myCards) {
+                for (let index = 0; index < s.myCards.length; index++) {
+                    const card = s.myCards[index];
                     const missing = getMissingCount(card, roomState.calledNumbers);
-                    if (missing === 0) { 
-                        const prize = Math.floor(roomState.globalSelectedCards.length * 10 * 0.85); 
-                        if(socket.userId) { User.findOne({ telegramId: socket.userId }).then(user => { if(user) { user.mainBalance += prize; user.save(); } }); }
-                        io.emit('winner_announced', { name: socket.userName || 'Player', prize: prize, winningCard: card, winningNumber: num });
+                    if (missing === 0 && !roundEnded) {
+                        roundEnded = true;
+                        const prize = Math.floor(roomState.globalSelectedCards.length * 10 * 0.85);
+                        if(s.userId) { User.findOne({ telegramId: s.userId }).then(user => { if(user) { user.mainBalance += prize; user.save(); } }); }
+                        io.emit('winner_announced', { name: s.userName || 'Player', prize: prize, winningCard: card, winningNumber: num });
                         clearInterval(gameInterval); gameInterval = null; roomState.isGameRunning = false;
+                        cardDeductions.clear();
                         setTimeout(() => { io.emit('status_update', 'waiting'); roomState.globalSelectedCards = []; io.emit('update_global_cards', roomState.globalSelectedCards); updateRoomStats(); checkTimer(); }, 5000);
-                        return; 
-                    } else if (missing <= 3 && missing > 0) socket.emit('almost_bingo', { index: index, missing: missing });
-                });
+                        break;
+                    } else if (missing <= 3 && missing > 0) {
+                        s.emit('almost_bingo', { index: index, missing: missing });
+                    }
+                }
             }
         }
-    }, 3000); 
+    }, 3000);
 }
 
 io.on('connection', (socket) => {
@@ -245,8 +287,17 @@ io.on('connection', (socket) => {
     checkTimer();
 
     socket.on('get_user_data', async (userId) => {
-        const user = await User.findOne({ telegramId: userId });
-        if (user) socket.emit('user_data_update', { main: user.mainBalance, play: user.playBalance, phone: user.phone });
+        let user = await User.findOne({ telegramId: userId.toString() });
+        if (!user) {
+            user = new User({ telegramId: userId.toString(), firstName: "Player" });
+            await user.save();
+        }
+        socket.emit('user_data_update', { 
+            main: user.mainBalance, 
+            play: user.playBalance, 
+            phone: user.phone, 
+            firstName: user.firstName 
+        });
     });
 
     socket.on('claim_daily_bonus', async (userId) => {
@@ -255,7 +306,7 @@ io.on('connection', (socket) => {
         const now = new Date();
         if (user.lastClaim && (now - user.lastClaim) < 24 * 60 * 60 * 1000) return socket.emit('error_msg', 'Already claimed today!');
         user.playBalance += 50; user.lastClaim = now; await user.save();
-        socket.emit('user_data_update', { main: user.mainBalance, play: user.playBalance, phone: user.phone });
+        socket.emit('user_data_update', { main: user.mainBalance, play: user.playBalance, phone: user.phone, firstName: user.firstName });
         socket.emit('success_msg', '✅ +50 ETB Claimed!');
     });
 
@@ -273,32 +324,57 @@ io.on('connection', (socket) => {
     socket.on('card_selected', async (data) => {
         const { cardId, allSelected, userId, userName } = data;
         socket.userId = userId; socket.userName = userName;
-        if (!roomState.globalSelectedCards.includes(cardId)) {
-            roomState.globalSelectedCards.push(cardId); io.emit('update_global_cards', roomState.globalSelectedCards);
-            if(userId) { 
-                const u = await User.findOne({ telegramId: userId }); 
-                if(u) {
-                    if(u.isBanned) return socket.emit('error_msg', 'Account banned!');
-                    if((u.mainBalance + u.playBalance) >= 10) {
-                        let deduct = 10;
-                        if (u.playBalance >= deduct) { u.playBalance -= deduct; } 
-                        else { deduct -= u.playBalance; u.playBalance = 0; u.mainBalance -= deduct; }
-                        await u.save(); socket.emit('balance_update', { main: u.mainBalance, play: u.playBalance }); 
-                    } else return socket.emit('error_msg', 'Balance hin gaha!');
-                }
-            }
-            updateRoomStats(); checkTimer();
+        if (roomState.globalSelectedCards.includes(cardId)) return;
+
+        let playUsed = 0, mainUsed = 0;
+        if (userId) {
+            const u = await User.findOne({ telegramId: userId });
+            if (!u || u.isBanned) return socket.emit('error_msg', 'Account restricted!');
+            if ((u.mainBalance + u.playBalance) < 10) return socket.emit('error_msg', 'Balance hin gaha!');
+            let deduct = 10;
+            if (u.playBalance >= deduct) { u.playBalance -= deduct; playUsed = deduct; }
+            else { playUsed = u.playBalance; deduct -= u.playBalance; u.playBalance = 0; u.mainBalance -= deduct; mainUsed = deduct; }
+            await u.save();
+            socket.emit('balance_update', { main: u.mainBalance, play: u.playBalance });
         }
-        if (allSelected && allSelected.length > 0) { let c = []; for(let i=0; i<allSelected.length; i++) c.push(generateBingoCard()); socket.myCards = c; socket.emit('your_cards', { cards: c, cardIds: allSelected }); }
+
+        roomState.globalSelectedCards.push(cardId);
+        cardDeductions.set(cardId, { socketId: socket.id, userId, playUsed, mainUsed });
+        socket.selectedCards = socket.selectedCards || [];
+        socket.selectedCards.push(cardId);
+        io.emit('update_global_cards', roomState.globalSelectedCards);
+        updateRoomStats(); checkTimer();
+
+        if (allSelected && allSelected.length > 0) {
+            let c = []; for(let i=0; i<allSelected.length; i++) c.push(generateBingoCard());
+            socket.myCards = c; socket.emit('your_cards', { cards: c, cardIds: allSelected });
+        }
     });
 
     socket.on('card_deselected', async (data) => {
         const { cardId, allSelected, userId } = data;
-        roomState.globalSelectedCards = roomState.globalSelectedCards.filter(id => id !== cardId); io.emit('update_global_cards', roomState.globalSelectedCards);
-        if(userId) { const u = await User.findOne({ telegramId: userId }); if(u) { u.playBalance += 10; await u.save(); socket.emit('balance_update', { main: u.mainBalance, play: u.playBalance }); } }
+        socket.selectedCards = (socket.selectedCards || []).filter(id => id !== cardId);
+        roomState.globalSelectedCards = roomState.globalSelectedCards.filter(id => id !== cardId);
+        io.emit('update_global_cards', roomState.globalSelectedCards);
+
+        const ded = cardDeductions.get(cardId);
+        if (ded && ded.userId) {
+            const u = await User.findOne({ telegramId: ded.userId });
+            if (u) {
+                u.playBalance += ded.playUsed;
+                u.mainBalance += ded.mainUsed;
+                await u.save();
+                socket.emit('balance_update', { main: u.mainBalance, play: u.playBalance });
+            }
+            cardDeductions.delete(cardId);
+        }
         updateRoomStats(); checkTimer();
-        if (allSelected && allSelected.length > 0) { let c = []; for(let i=0; i<allSelected.length; i++) c.push(generateBingoCard()); socket.myCards = c; socket.emit('your_cards', { cards: c, cardIds: allSelected }); } 
-        else { socket.myCards = []; socket.emit('clear_cards'); }
+        if (allSelected && allSelected.length > 0) {
+            let c = []; for(let i=0; i<allSelected.length; i++) c.push(generateBingoCard());
+            socket.myCards = c; socket.emit('your_cards', { cards: c, cardIds: allSelected });
+        } else {
+            socket.myCards = []; socket.emit('clear_cards');
+        }
     });
 
     socket.on('submit_transaction', async (data) => {
@@ -353,7 +429,6 @@ io.on('connection', (socket) => {
         });
     });
 
-    // 🟢 ADMIN TX MANAGEMENT (HAARAA)
     socket.on('admin_get_all_txs', async (adminId) => {
         const admin = await checkAdmin(adminId);
         if (!admin) return;
@@ -376,7 +451,7 @@ io.on('connection', (socket) => {
             if (data.action === 'approve') {
                 if (tx.type === 'deposit') user.mainBalance += tx.amount;
             } else if (data.action === 'reject') {
-                if (tx.type === 'withdraw') user.mainBalance += tx.amount; // Refund
+                if (tx.type === 'withdraw') user.mainBalance += tx.amount;
             }
             await user.save();
             bot.telegram.sendMessage(tx.userId, data.action === 'approve' ? "✅ Your request is approved" : "❌ Your request is rejected").catch(()=>{});
@@ -386,7 +461,6 @@ io.on('connection', (socket) => {
         socket.emit('admin_get_dashboard', data.adminId);
     });
 
-    // 🟢 ADMIN USER MANAGEMENT
     socket.on('admin_search_player', async (data) => {
         const admin = await checkAdmin(data.adminId);
         if (!admin) return;
@@ -403,7 +477,7 @@ io.on('connection', (socket) => {
             user.isBanned = !user.isBanned;
             await user.save();
             socket.emit('admin_action_msg', user.isBanned ? '🚫 User Banned!' : '✅ User Unbanned!');
-            socket.emit('admin_search_player', { adminId: data.adminId, query: user.telegramId }); // Refresh list
+            socket.emit('admin_search_player', { adminId: data.adminId, query: user.telegramId });
         }
     });
 
@@ -420,7 +494,6 @@ io.on('connection', (socket) => {
         } else socket.emit('admin_action_msg', '❌ User not found!');
     });
 
-    // 🟢 ADMIN SETTINGS
     socket.on('admin_save_settings', async (data) => {
         const admin = await checkAdmin(data.adminId);
         if (!admin || admin.role !== 'super_admin') return;
@@ -432,7 +505,6 @@ io.on('connection', (socket) => {
         socket.emit('admin_action_msg', '✅ Settings saved!');
     });
 
-    // 🟢 ADMIN TASK MANAGEMENT (HAARAA)
     socket.on('admin_get_tasks', async (adminId) => {
         const admin = await checkAdmin(adminId);
         if (!admin) return;
@@ -486,7 +558,6 @@ io.on('connection', (socket) => {
         socket.emit('admin_get_dashboard', data.adminId);
     });
 
-    // 🟢 ADMIN MENU MANAGER EVENTS
     socket.on('admin_get_menus', async (adminId) => {
         const admin = await checkAdmin(adminId);
         if (!admin) return;
@@ -520,7 +591,28 @@ io.on('connection', (socket) => {
         socket.emit('admin_get_menus', data.adminId);
     });
 
-    socket.on('disconnect', () => { roomState.players--; updateRoomStats(); checkTimer(); });
+    socket.on('disconnect', async () => {
+        roomState.players = Math.max(0, roomState.players - 1);
+        if (!roomState.isGameRunning && socket.selectedCards && socket.selectedCards.length > 0) {
+            for (const cardId of socket.selectedCards) {
+                roomState.globalSelectedCards = roomState.globalSelectedCards.filter(id => id !== cardId);
+                const ded = cardDeductions.get(cardId);
+                if (ded && ded.userId) {
+                    const u = await User.findOne({ telegramId: ded.userId });
+                    if (u) {
+                        u.playBalance += ded.playUsed;
+                        u.mainBalance += ded.mainUsed;
+                        await u.save();
+                    }
+                    cardDeductions.delete(cardId);
+                }
+            }
+            socket.selectedCards = [];
+            io.emit('update_global_cards', roomState.globalSelectedCards);
+            updateRoomStats();
+        }
+        updateRoomStats(); checkTimer();
+    });
 });
 
 const PORT = process.env.PORT || 3000;
