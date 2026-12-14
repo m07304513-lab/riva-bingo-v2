@@ -204,6 +204,7 @@ app.use(express.static('public'));
 let roomState = { players: 0, timer: 40, isGameRunning: false, calledNumbers: [], globalSelectedCards: [] };
 let timerInterval = null; let gameInterval = null;
 const cardDeductions = new Map();
+const activePlayers = new Map(); // userId -> { cards, cardIds, userName } during active game
 
 function generateBingoCard() {
     const card = []; const cols = [{min:1,max:15},{min:16,max:30},{min:31,max:45},{min:46,max:60},{min:61,max:75}];
@@ -242,7 +243,6 @@ function getMissingCount(card, called) {
     return minM;
 }
 
-// 🟢 HAARAA (3ffaa/4ffaa): Pattern fi coordinates shallaguu
 function getWinningDetails(card, called) {
     const isCalled = (v) => v === 'FREE' || called.includes(v);
     for (let r = 0; r < 5; r++) {
@@ -274,11 +274,18 @@ function getWinningDetails(card, called) {
 
 function startGameRound() {
     roomState.isGameRunning = true; roomState.calledNumbers = []; io.emit('status_update', 'playing');
-    for (const [id, s] of io.sockets.sockets) { s.selectedCards = []; }
+    activePlayers.clear();
+    for (const [id, s] of io.sockets.sockets) {
+        if (s.myCards && s.myCards.length > 0 && s.userId) {
+            activePlayers.set(s.userId.toString(), { cards: s.myCards, cardIds: s.myCardIds || [], userName: s.userName || 'Player' });
+        }
+        s.selectedCards = [];
+    }
 
     gameInterval = setInterval(async () => {
         if (roomState.calledNumbers.length >= 75) {
             clearInterval(gameInterval); gameInterval = null; roomState.isGameRunning = false; io.emit('status_update', 'waiting');
+            activePlayers.clear();
             
             for (const [cardId, ded] of cardDeductions.entries()) {
                 if (ded.userId) {
@@ -326,6 +333,7 @@ function startGameRound() {
 
                         clearInterval(gameInterval); gameInterval = null; roomState.isGameRunning = false;
                         cardDeductions.clear();
+                        activePlayers.clear();
 
                         setTimeout(() => {
                             io.emit('status_update', 'waiting');
@@ -346,7 +354,7 @@ function startGameRound() {
 
 io.on('connection', (socket) => {
     roomState.players++; updateRoomStats(); io.emit('update_global_cards', roomState.globalSelectedCards);
-    if (roomState.isGameRunning) socket.emit('late_joiner'); else socket.emit('timer_update', roomState.timer);
+    if (!roomState.isGameRunning) socket.emit('timer_update', roomState.timer);
     checkTimer();
 
     socket.on('get_user_data', async (userId) => {
@@ -355,12 +363,31 @@ io.on('connection', (socket) => {
             user = new User({ telegramId: userId.toString(), firstName: "Player" });
             await user.save();
         }
+        socket.userId = userId.toString();
+        socket.userName = user.firstName;
+
         socket.emit('user_data_update', { 
             main: user.mainBalance, 
             play: user.playBalance, 
             phone: user.phone, 
             firstName: user.firstName 
         });
+
+        // 🟢 1ffaa: Reconnect restore during active game
+        if (roomState.isGameRunning) {
+            const active = activePlayers.get(userId.toString());
+            if (active) {
+                socket.myCards = active.cards;
+                socket.myCardIds = active.cardIds;
+                socket.userName = active.userName || user.firstName;
+                socket.emit('your_cards', { cards: active.cards, cardIds: active.cardIds });
+                socket.emit('sync_called_numbers', roomState.calledNumbers);
+                socket.emit('status_update', 'playing');
+            } else {
+                socket.emit('sync_called_numbers', roomState.calledNumbers);
+                socket.emit('status_update', 'playing');
+            }
+        }
     });
 
     socket.on('claim_daily_bonus', async (userId) => {
