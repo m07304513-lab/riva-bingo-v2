@@ -142,7 +142,6 @@ bot.on('contact', async (ctx) => {
     await showMainMenu(ctx, successMsg);
 });
 
-// 🟢 HAAROMSAME: Button OPEN RIVA BINGO keyboard jalaa haqameera (1ffaa)
 async function showMainMenu(ctx, customText = null) {
     const admin = await checkAdmin(ctx.from.id);
     let keyboard = [
@@ -204,7 +203,7 @@ app.use(express.static('public'));
 // 🟢 GAME LOGIC
 let roomState = { players: 0, timer: 40, isGameRunning: false, calledNumbers: [], globalSelectedCards: [] };
 let timerInterval = null; let gameInterval = null;
-const cardDeductions = new Map(); // cardId -> { socketId, userId, playUsed, mainUsed }
+const cardDeductions = new Map();
 
 function generateBingoCard() {
     const card = []; const cols = [{min:1,max:15},{min:16,max:30},{min:31,max:45},{min:46,max:60},{min:61,max:75}];
@@ -213,7 +212,6 @@ function generateBingoCard() {
     return f;
 }
 
-// 🟢 HAAROMSAME: cards count dabala'eera (2ffaa)
 function updateRoomStats() { 
     io.emit('room_stats', { 
         players: roomState.players, 
@@ -242,6 +240,36 @@ function getMissingCount(card, called) {
     let cm=0;[card[0][0],card[0][4],card[4][0],card[4][4]].forEach(n=>{if(n!=='FREE'&&!called.includes(n))cm++;});if(cm<minM)minM=cm;
     let tm=0;[[0,0],[0,1],[0,2],[0,3],[0,4],[1,0],[2,0],[1,4],[2,4]].forEach(c=>{let v=card[c[0]][c[1]];if(v!=='FREE'&&!called.includes(v))tm++;});if(tm<minM)minM=tm;
     return minM;
+}
+
+// 🟢 HAARAA (3ffaa/4ffaa): Pattern fi coordinates shallaguu
+function getWinningDetails(card, called) {
+    const isCalled = (v) => v === 'FREE' || called.includes(v);
+    for (let r = 0; r < 5; r++) {
+        if (card[r].every(v => isCalled(v))) {
+            return { pattern: 'Row (Horizontal)', coords: [[r,0],[r,1],[r,2],[r,3],[r,4]] };
+        }
+    }
+    for (let c = 0; c < 5; c++) {
+        let ok = true;
+        for (let r = 0; r < 5; r++) if (!isCalled(card[r][c])) ok = false;
+        if (ok) return { pattern: 'Column (Vertical)', coords: [[0,c],[1,c],[2,c],[3,c],[4,c]] };
+    }
+    let d1 = true;
+    for (let i = 0; i < 5; i++) if (!isCalled(card[i][i])) d1 = false;
+    if (d1) return { pattern: 'Diagonal', coords: [[0,0],[1,1],[2,2],[3,3],[4,4]] };
+    let d2 = true;
+    for (let i = 0; i < 5; i++) if (!isCalled(card[i][4-i])) d2 = false;
+    if (d2) return { pattern: 'Anti-Diagonal', coords: [[0,4],[1,3],[2,2],[3,1],[4,0]] };
+    const corners = [[0,0],[0,4],[4,0],[4,4]];
+    if (corners.every(([r,c]) => isCalled(card[r][c]))) {
+        return { pattern: 'Four Corners', coords: corners };
+    }
+    const tShape = [[0,0],[0,1],[0,2],[0,3],[0,4],[1,0],[2,0],[1,4],[2,4]];
+    if (tShape.every(([r,c]) => isCalled(card[r][c]))) {
+        return { pattern: 'T-Shape', coords: tShape };
+    }
+    return { pattern: 'Bingo', coords: [] };
 }
 
 function startGameRound() {
@@ -275,17 +303,37 @@ function startGameRound() {
                     if (missing === 0 && !roundEnded) {
                         roundEnded = true;
                         const prize = Math.floor(roomState.globalSelectedCards.length * 10 * 0.85);
-                        if(s.userId) { User.findOne({ telegramId: s.userId }).then(user => { if(user) { user.mainBalance += prize; user.save(); } }); }
-                        io.emit('winner_announced', { name: s.userName || 'Player', prize: prize, winningCard: card, winningNumber: num, cardId: s.myCardIds ? s.myCardIds[index] : null });
+                        const details = getWinningDetails(card, roomState.calledNumbers);
+                        const winCardId = (s.myCardIds && s.myCardIds[index]) ? s.myCardIds[index] : null;
+
+                        if(s.userId) {
+                            User.findOne({ telegramId: s.userId }).then(user => {
+                                if(user) { user.mainBalance += prize; user.save(); }
+                            });
+                        }
+
+                        io.emit('winner_announced', {
+                            name: s.userName || 'Player',
+                            winnerId: s.userId || null,
+                            cardId: winCardId,
+                            prize: prize,
+                            winningCard: card,
+                            winningNumber: num,
+                            winningPattern: details.pattern,
+                            winningCoords: details.coords,
+                            totalCardsOfWinner: s.myCards.length
+                        });
+
                         clearInterval(gameInterval); gameInterval = null; roomState.isGameRunning = false;
                         cardDeductions.clear();
-                        setTimeout(() => { 
-                            io.emit('status_update', 'waiting'); 
-                            roomState.globalSelectedCards = []; 
-                            io.emit('update_global_cards', roomState.globalSelectedCards); 
-                            updateRoomStats(); 
-                            checkTimer(); 
-                        }, 5000);
+
+                        setTimeout(() => {
+                            io.emit('status_update', 'waiting');
+                            roomState.globalSelectedCards = [];
+                            io.emit('update_global_cards', roomState.globalSelectedCards);
+                            updateRoomStats();
+                            checkTimer();
+                        }, 15000);
                         break;
                     } else if (missing <= 3 && missing > 0) {
                         s.emit('almost_bingo', { index: index, missing: missing });
