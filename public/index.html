@@ -198,36 +198,53 @@
         .select-btn.selected { background: var(--color-emerald); color: #fff; transform: scale(1.1); box-shadow: 0 0 15px rgba(16, 185, 129, 0.4); z-index: 2;} 
         .select-btn.taken { background: rgba(239, 68, 68, 0.2); border-color: rgba(239, 68, 68, 0.5); color: #fff; pointer-events: none; } 
         
-        .game-room { display: flex; flex-direction: column; gap: 8px; height: calc(100vh - 130px); }
-        .room-top-header { display: flex; justify-content: space-between; background: var(--panel-bg); padding: 10px; border-radius: 12px; border: 1px solid var(--glass-border); font-size: 10px; color: var(--text-muted); font-weight: 600; text-align: center;}
-        .room-top-header div { display: flex; flex-direction: column; gap: 2px;}
+        .game-room { display: flex; flex-direction: column; gap: 8px; height: calc(100vh - 100px); }
+        
+        /* 🟢 HAAROMSAME: Room Top Header (Exit button waliin) */
+        .room-top-header { display: flex; justify-content: space-between; align-items: center; background: var(--panel-bg); padding: 8px 10px; border-radius: 12px; border: 1px solid var(--glass-border); font-size: 10px; color: var(--text-muted); font-weight: 600; text-align: center;}
+        .room-top-header div { display: flex; flex-direction: column; gap: 2px; flex: 1;}
         .room-top-header span { color: var(--color-emerald); font-family: 'Orbitron', sans-serif; font-size: 12px;}
+        .exit-btn { background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.4); color: var(--color-red); padding: 6px 10px; border-radius: 8px; font-size: 11px; font-weight: bold; cursor: pointer;}
 
         .room-content { display: flex; gap: 8px; flex: 1; overflow: hidden; }
+        
+        /* 🟢 HAAROMSAME: Grid B-I-N-G-O Column-wise (1–15, 16–30...) */
         .left-panel { flex: 1; display: flex; flex-direction: column; background: var(--panel-bg); border: 1px solid var(--glass-border); border-radius: 12px; padding: 8px; }
         .letters-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 8px; text-align: center; font-weight: 900; font-size: 16px; font-family: 'Orbitron', sans-serif; color: var(--color-gold);}
-        .number-grid { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; overflow-y: auto;}
+        .number-grid { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(15, 1fr); grid-auto-flow: column; gap: 3px; overflow-y: auto;}
         .num-cell { background: rgba(255,255,255,0.03); display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--text-muted); border-radius: 6px; transition: 0.3s; font-weight: 600;}
         .num-cell.called { background: var(--color-emerald); color: #fff; box-shadow: 0 0 8px rgba(16, 185, 129, 0.4); font-weight: bold;}
         
         .right-panel { flex: 1.2; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
-        .last-num-box { background: var(--panel-bg); border: 1px solid var(--glass-border); border-radius: 12px; padding: 10px; display: flex; justify-content: space-between; align-items: center;}
+        
+        .last-num-box { background: var(--panel-bg); border: 1px solid var(--glass-border); border-radius: 12px; padding: 8px 10px; display: flex; justify-content: space-between; align-items: center;}
         .last-num-box h4 { margin: 0; font-size: 10px; color: var(--text-muted); font-weight: 600;}
         .last-num-box .big-num { font-size: 28px; font-weight: 900; font-family: 'Orbitron', sans-serif; color: var(--color-emerald); }
-        .voice-btn { background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border); border-radius: 50%; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; font-size: 16px; cursor: pointer; transition: 0.2s;}
-        .voice-btn.muted { color: var(--color-red); border-color: rgba(239, 68, 68, 0.3); }
         
-        .recent-vertical { height: 60px; background: var(--panel-bg); border: 1px solid var(--glass-border); border-radius: 12px; padding: 5px; display: flex; flex-direction: column; align-items: center; gap: 4px; overflow-y: auto; }
+        /* 🟢 HAAROMSAME: Voice button ifa ta'e */
+        .voice-btn { background: rgba(255,255,255,0.05); border: 2px solid var(--color-emerald); color: var(--color-emerald); border-radius: 50%; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; font-size: 16px; cursor: pointer; transition: 0.2s;}
+        .voice-btn.muted { border-color: var(--color-red); color: var(--color-red); background: rgba(239,68,68,0.1); }
+
+        /* 🟢 HAAROMSAME: Recent numbers horizontal (tartii) + Called count */
+        .recent-wrap { background: var(--panel-bg); border: 1px solid var(--glass-border); border-radius: 12px; padding: 6px 8px; }
+        .called-info { font-size: 10px; color: var(--text-muted); font-weight: 600; margin-bottom: 4px; display: flex; justify-content: space-between;}
+        .recent-vertical { height: 28px; display: flex; flex-direction: row; align-items: center; gap: 6px; overflow-x: auto; }
         .recent-vertical .r-ball { width: 24px; height: 24px; border-radius: 50%; background: var(--color-gold); color: #000; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 10px; font-family: 'Orbitron', sans-serif; flex-shrink: 0; }
+
+        /* 🟢 HAAROMSAME: Card Navigation + Bigger Card */
+        .card-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; font-size: 11px; color: var(--text-muted); font-weight: 600;}
+        .card-nav button { background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border); color: #fff; padding: 4px 10px; border-radius: 6px; font-size: 11px; cursor: pointer;}
+        .cards-container { flex: 1; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 10px; align-items: center;}
+        .bingo-card-wrapper { min-width: 100%; scroll-snap-align: center; display: flex; flex-direction: column; position: relative; height: 100%; justify-content: center;}
         
-        .cards-container { flex: 1; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 10px; }
-        .bingo-card-wrapper { min-width: 100%; scroll-snap-align: center; display: flex; flex-direction: column; position: relative;}
-        .almost-badge { position: absolute; top: -5px; right: -5px; background: var(--color-red); color: #fff; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 900; font-family: 'Orbitron', sans-serif; box-shadow: 0 0 15px rgba(239, 68, 68, 0.5); z-index: 10; animation: pulseRed 1s infinite; border: 2px solid #fff; }
-        .bingo-card { background: var(--panel-bg); border: 1px solid var(--glass-border); border-radius: 12px; padding: 6px; display: flex; flex-direction: column; justify-content: center; flex: 1; }
-        .bingo-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; margin-bottom: 2px;}
-        .bingo-cell { background: rgba(255,255,255,0.03); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; border-radius: 6px; aspect-ratio: 1; color: var(--text-muted); }
-        .bingo-cell.marked { background: var(--color-emerald); color: #fff; }
-        .bingo-cell.free { background: var(--color-gold); color: #000; font-size: 9px; font-weight: bold;}
+        .almost-badge { position: absolute; top: 4px; right: 4px; background: var(--color-red); color: #fff; padding: 3px 8px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 900; font-family: 'Orbitron', sans-serif; box-shadow: 0 0 15px rgba(239, 68, 68, 0.5); z-index: 10; animation: pulseRed 1s infinite; border: 1px solid #fff; }
+        
+        .card-header { text-align: center; font-family: 'Orbitron', sans-serif; font-weight: bold; color: var(--color-gold); margin-bottom: 4px; font-size: 12px;}
+        .bingo-card { background: var(--panel-bg); border: 1px solid var(--glass-border); border-radius: 12px; padding: 8px; display: flex; flex-direction: column; justify-content: center; max-width: 300px; width: 100%; margin: 0 auto; box-shadow: 0 4px 20px rgba(0,0,0,0.3);}
+        .bingo-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 4px;}
+        .bingo-cell { background: rgba(255,255,255,0.03); display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; border-radius: 6px; aspect-ratio: 1; color: var(--text-muted); }
+        .bingo-cell.marked { background: var(--color-emerald); color: #fff; box-shadow: 0 0 8px rgba(16,185,129,0.4);}
+        .bingo-cell.free { background: var(--color-gold); color: #000; font-size: 10px; font-weight: bold;}
 
         .late-joiner-box { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; background: rgba(0,0,0,0.3); border-radius: 12px; border: 2px dashed var(--glass-border); padding: 20px; text-align: center; }
         .late-joiner-box h3 { color: var(--color-gold); margin: 0 0 10px 0; font-size: 14px; font-family: 'Orbitron', sans-serif;}
@@ -397,11 +414,13 @@
         </div>
 
         <div id="view-room" class="game-room hidden">
+            <!-- 🟢 HAAROMSAME: Exit button + Cards count -->
             <div class="room-top-header">
                 <div>STAKE<span>10 ETB</span></div>
                 <div>STATUS<span id="room-status">WAITING</span></div>
                 <div>PLAYERS<span id="room-players">0</span></div>
-                <div>DERASH<span id="room-prize">0</span></div>
+                <div>DERASH<span id="room-prize">0 ETB</span></div>
+                <button class="exit-btn" onclick="leaveRoom()">✖</button>
             </div>
 
             <div class="room-content">
@@ -415,10 +434,18 @@
                         <div class="big-num" id="last-num">-</div>
                         <div class="voice-btn" id="voice-toggle" onclick="toggleVoice()">🔊</div>
                     </div>
-                    <div class="recent-vertical" id="recent-vertical"></div>
-                    <div class="cards-container" id="my-cards-container">
-                        <!-- Late joiner message -->
+                    <!-- 🟢 HAAROMSAME: Recent horizontal + Called count -->
+                    <div class="recent-wrap">
+                        <div class="called-info"><span>Recent Numbers</span><span>Called: <b id="called-count">0/75</b></span></div>
+                        <div class="recent-vertical" id="recent-vertical"></div>
                     </div>
+                    <!-- 🟢 HAAROMSAME: Card navigation -->
+                    <div class="card-nav" id="card-nav" style="display:none;">
+                        <button onclick="prevCard()">◀ Prev</button>
+                        <span id="card-counter">Card 1 / 1</span>
+                        <button onclick="nextCard()">Next ▶</button>
+                    </div>
+                    <div class="cards-container" id="my-cards-container"></div>
                 </div>
             </div>
         </div>
@@ -538,14 +565,25 @@
         const tg = window.Telegram.WebApp;
         tg.expand(); 
         const socket = io();
-        const userId = tg.initDataUnsafe?.user?.id || "123";
+        
+        // 🟢 HAAROMSAME (1ffaa): Fallback "123" haqameera
+        const userId = tg.initDataUnsafe?.user?.id?.toString();
         let userName = tg.initDataUnsafe?.user?.first_name || "Player";
+
+        if (!userId) {
+            document.body.innerHTML = `<div style="padding:40px; text-align:center; font-family:sans-serif; color:#fff; background:#0B1120; height:100vh; display:flex; flex-direction:column; justify-content:center;">
+                <h2 style="color:#F59E0B;">⚠️ Telegram keessaa banadhu!</h2>
+                <p style="color:#94A3B8;">Appii kana fayyadamuuf Telegram Bot keessaa banuu qabda.</p>
+            </div>`;
+            throw new Error("No Telegram userId");
+        }
 
         let myCards = [], myCardIds = [], calledNumbersList = [], selectedCardIds = [];
         let myMainBal = 0, myPlayBal = 0, isVoiceOn = true;
         let isAudioUnlocked = false;
         let isBalHidden = false;
         let isLateJoiner = false;
+        let currentCardIndex = 0;
 
         const savedCards = localStorage.getItem('riva_myCards');
         const savedCardIds = localStorage.getItem('riva_cardIds');
@@ -587,7 +625,6 @@
             setTimeout(() => { toast.remove(); }, 3000);
         }
 
-        // --- UI LOGIC ---
         function unlockAudio() {
             if (isAudioUnlocked) return;
             const ttsAudio = document.getElementById('tts-audio');
@@ -642,6 +679,11 @@
             unlockAudio();
             triggerHaptic('medium');
             switchTab('game');
+        }
+
+        function leaveRoom() {
+            triggerHaptic('light');
+            switchTab('home');
         }
 
         function toggleVoice() {
@@ -854,6 +896,7 @@
             cardGrid.appendChild(btn);
         }
 
+        // 🟢 HAAROMSAME: 1–75 Grid B-I-N-G-O column-wise
         const numGrid = document.getElementById('number-grid');
         for(let i=1; i<=75; i++) {
             let cell = document.createElement('div'); cell.className = 'num-cell'; cell.id = `grid-${i}`; cell.innerText = i;
@@ -864,7 +907,7 @@
             document.getElementById('sel-players').innerText = stats.players;
             document.getElementById('sel-prize').innerText = stats.prize;
             document.getElementById('room-players').innerText = stats.players;
-            document.getElementById('room-prize').innerText = stats.prize;
+            document.getElementById('room-prize').innerText = `${stats.prize} ETB`;
         });
 
         socket.on('update_global_cards', (cards) => {
@@ -897,7 +940,11 @@
                 localStorage.removeItem('riva_cardIds');
                 document.getElementById('my-cards-container').innerHTML = '';
                 document.getElementById('recent-vertical').innerHTML = '';
+                document.getElementById('called-count').innerText = '0/75';
+                document.getElementById('last-num').innerText = '-';
+                document.querySelectorAll('.num-cell').forEach(c => c.classList.remove('called'));
                 isLateJoiner = false;
+                calledNumbersList = [];
             }
         });
 
@@ -913,17 +960,24 @@
             `;
         });
 
+        // 🟢 HAAROMSAME: Card header #ID + Navigation
         socket.on('your_cards', (data) => {
             myCards = data.cards; myCardIds = data.cardIds;
             localStorage.setItem('riva_myCards', JSON.stringify(myCards));
             localStorage.setItem('riva_cardIds', JSON.stringify(myCardIds));
             
             isLateJoiner = false;
+            currentCardIndex = 0;
             const container = document.getElementById('my-cards-container'); container.innerHTML = '';
             
             myCards.forEach((card, index) => {
                 const wrapper = document.createElement('div'); wrapper.className = 'bingo-card-wrapper';
-                const badge = document.createElement('div'); badge.className = 'almost-badge hidden'; badge.id = `badge-${index}`; badge.innerText = '3'; wrapper.appendChild(badge);
+                const badge = document.createElement('div'); badge.className = 'almost-badge hidden'; badge.id = `badge-${index}`; badge.innerText = '3 left'; wrapper.appendChild(badge);
+                
+                const header = document.createElement('div'); header.className = 'card-header';
+                header.innerText = `Card #${myCardIds[index] || index + 1}`;
+                wrapper.appendChild(header);
+
                 const cardDiv = document.createElement('div'); cardDiv.className = 'bingo-card';
                 for (let r = 0; r < 5; r++) {
                     const rowDiv = document.createElement('div'); rowDiv.className = 'bingo-row';
@@ -938,10 +992,42 @@
                 }
                 wrapper.appendChild(cardDiv); container.appendChild(wrapper);
             });
+
+            updateCardNav();
         });
+
+        function updateCardNav() {
+            const nav = document.getElementById('card-nav');
+            if (myCards.length > 1) {
+                nav.style.display = 'flex';
+                document.getElementById('card-counter').innerText = `Card ${currentCardIndex + 1} / ${myCards.length}`;
+            } else {
+                nav.style.display = 'none';
+            }
+        }
+
+        function prevCard() {
+            if (currentCardIndex > 0) {
+                currentCardIndex--;
+                scrollToCard(currentCardIndex);
+            }
+        }
+        function nextCard() {
+            if (currentCardIndex < myCards.length - 1) {
+                currentCardIndex++;
+                scrollToCard(currentCardIndex);
+            }
+        }
+        function scrollToCard(index) {
+            const container = document.getElementById('my-cards-container');
+            const wrapper = container.children[index];
+            if (wrapper) wrapper.scrollIntoView({ behavior: 'smooth', inline: 'center' });
+            updateCardNav();
+        }
 
         socket.on('clear_cards', () => { 
             document.getElementById('my-cards-container').innerHTML = ''; 
+            document.getElementById('card-nav').style.display = 'none';
             localStorage.removeItem('riva_myCards');
             localStorage.removeItem('riva_cardIds');
         });
@@ -949,15 +1035,17 @@
         socket.on('almost_bingo', (data) => { 
             triggerHaptic('heavy');
             const badge = document.getElementById(`badge-${data.index}`); 
-            if(badge) { badge.classList.remove('hidden'); badge.innerText = data.missing; } 
+            if(badge) { badge.classList.remove('hidden'); badge.innerText = `${data.missing} left`; } 
         });
 
         socket.on('new_number', (num) => {
             calledNumbersList.push(num);
             document.getElementById('last-num').innerText = num;
+            document.getElementById('called-count').innerText = `${calledNumbersList.length}/75`;
+
             const recentContainer = document.getElementById('recent-vertical');
             const ball = document.createElement('div'); ball.className = 'r-ball'; ball.innerText = num;
-            recentContainer.prepend(ball); if (recentContainer.children.length > 10) recentContainer.removeChild(recentContainer.lastChild);
+            recentContainer.prepend(ball); if (recentContainer.children.length > 12) recentContainer.removeChild(recentContainer.lastChild);
 
             if (isVoiceOn && isAudioUnlocked) {
                 let amLetter = num <= 15 ? "ቢ" : num <= 30 ? "አይ" : num <= 45 ? "ኤን" : num <= 60 ? "ጂ" : "ኦ";
@@ -1006,4 +1094,4 @@
         });
     </script>
 </body>
-                </html>
+</html>
