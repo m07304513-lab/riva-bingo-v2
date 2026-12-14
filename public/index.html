@@ -364,13 +364,12 @@
 
         <div class="menu-title">BONUS CENTER</div>
         <div class="menu-list" id="bonus-menu-container">
-            <!-- Dynamic Menus will be injected here -->
             <div class="menu-item" style="justify-content: center; color: var(--text-muted);">Loading...</div>
         </div>
 
         <div class="menu-title">MY ACTIVITY</div>
         <div class="menu-list" id="activity-menu-container">
-            <!-- Dynamic Menus will be injected here -->
+            <div class="menu-item" style="justify-content: center; color: var(--text-muted);">Loading...</div>
         </div>
     </div>
 
@@ -382,7 +381,7 @@
             </div>
             <div class="top-info-row">
                 <div class="info-box"><h4>STARTS IN</h4><div id="timer-val" class="font-orb">40</div></div>
-                <div class="info-box"><h4>BALANCE</h4><div id="game-bal" class="font-orb">15 ETB</div></div>
+                <div class="info-box"><h4>BALANCE</h4><div id="game-bal" class="font-orb">0 ETB</div></div>
             </div>
             
             <div class="stats-row">
@@ -517,7 +516,7 @@
     <div class="modal-overlay" id="history-modal" onclick="closeHistory(event)">
         <div class="modal-content" onclick="event.stopPropagation()">
             <div class="modal-header">
-                <h3 style="color: var(--color-cyan);">Transaction History</h3>
+                <h3 style="color: var(--color-emerald);">Transaction History</h3>
                 <button class="close-modal" onclick="closeHistory()">✖</button>
             </div>
             <div id="history-list" style="max-height: 60vh; overflow-y: auto;">
@@ -540,10 +539,10 @@
         tg.expand(); 
         const socket = io();
         const userId = tg.initDataUnsafe?.user?.id || "123";
-        const userName = tg.initDataUnsafe?.user?.first_name || "Player";
+        let userName = tg.initDataUnsafe?.user?.first_name || "Player";
 
         let myCards = [], myCardIds = [], calledNumbersList = [], selectedCardIds = [];
-        let myMainBal = 0, myPlayBal = 15, isVoiceOn = true;
+        let myMainBal = 0, myPlayBal = 0, isVoiceOn = true;
         let isAudioUnlocked = false;
         let isBalHidden = false;
         let isLateJoiner = false;
@@ -563,9 +562,14 @@
             if(splash) { splash.style.opacity = '0'; setTimeout(() => splash.style.display = 'none', 800); }
         }, 2500);
 
+        socket.on('connect', () => {
+            socket.emit('get_user_data', userId);
+            socket.emit('get_deposit_info');
+            socket.emit('get_menu_items');
+        });
         socket.emit('get_user_data', userId);
         socket.emit('get_deposit_info');
-        socket.emit('get_menu_items'); // Dynamic Menu fudhachuu
+        socket.emit('get_menu_items');
 
         // --- UTILITIES ---
         function triggerHaptic(type = 'light') {
@@ -651,6 +655,11 @@
         // --- SOCKET LISTENERS ---
         socket.on('user_data_update', (data) => {
             myMainBal = data.main; myPlayBal = data.play;
+            if (data.firstName) {
+                userName = data.firstName;
+                document.getElementById('welcome-name').innerText = userName;
+                document.getElementById('prof-name').innerText = userName;
+            }
             document.getElementById('prof-main-bal').innerText = `${myMainBal} ETB`;
             document.getElementById('prof-play-bal').innerText = `${myPlayBal} ETB`;
             document.getElementById('prof-total-bal').innerText = `${myMainBal + myPlayBal} ETB`;
@@ -676,6 +685,12 @@
             
             bonusContainer.innerHTML = '';
             activityContainer.innerHTML = '';
+
+            if (!items || items.length === 0) {
+                bonusContainer.innerHTML = '<div class="menu-item" style="justify-content:center;color:var(--text-muted);">No menus available</div>';
+                activityContainer.innerHTML = '<div class="menu-item" style="justify-content:center;color:var(--text-muted);">No menus available</div>';
+                return;
+            }
 
             items.forEach(item => {
                 const html = `<div class="menu-item" onclick="handleMenuClick('${item.action}')">
@@ -991,4 +1006,4 @@
         });
     </script>
 </body>
-</html>
+                </html>
